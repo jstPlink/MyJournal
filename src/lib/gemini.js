@@ -10,6 +10,7 @@ import { logGeminiRequest } from './geminiUsage'
 import { isPlaceEnabled } from './noteOptions'
 import { languageName } from './aiInstructions'
 import { hapticDone } from './haptics'
+import { setKeepAwake } from './keepAwake'
 
 // Stato dell'ultima richiesta all'IA, per le UI di attesa (GeminiWait): `request` = in corso,
 // `received` = l'IA ha risposto e l'app sta elaborando la nota, `idle` = nulla in corso.
@@ -17,6 +18,8 @@ let aiStatus = { phase: 'idle', model: '' }
 const aiListeners = new Set()
 export function setAiStatus(next) {
   aiStatus = next
+  setKeepAwake('ai', next.phase !== 'idle')
+  setKeepAwake('ai', next.phase !== 'idle')
   aiListeners.forEach((l) => l())
 }
 export const subscribeAiStatus = (l) => {

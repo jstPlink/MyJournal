@@ -9,6 +9,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.94.2',
+    date: '2026-11-21 18:30',
+    changes: [
+      'Vista giorno: se una nota ha persone ma i nomi non si risolvono, compare comunque una targhetta generica (prima non appariva nulla).',
+      'Telefono: lo schermo non va più in riposo mentre l’IA elabora una nota o un testo e mentre registri (o trascrivi) un vocale, così nulla si interrompe.',
+    ],
+  },
+  {
     version: '0.94.1',
     date: '2026-11-21 16:00',
     changes: [

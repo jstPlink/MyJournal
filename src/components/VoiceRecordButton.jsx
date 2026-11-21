@@ -5,6 +5,7 @@ import Icon from './Icon'
 import { transcribeAudio, transcribeWithGroq, describeGeminiError } from '../lib/gemini'
 import { useAuth } from '../context/AuthContext'
 import { blobToWav } from '../lib/audio'
+import { setKeepAwake } from '../lib/keepAwake'
 import { playSound } from '../lib/sounds'
 import { deleteVoice, listVoices, saveVoice, subscribeVoices, updateVoice } from '../lib/voiceStore'
 
@@ -107,6 +108,16 @@ export default function VoiceRecordButton({ apiKey, onTranscribed, onSaved, disa
   const groqKey = user?.groqApiKey?.trim()
   const [state, setState] = useState('idle') // idle | recording | transcribing
   const [seconds, setSeconds] = useState(0)
+  // schermo sempre acceso mentre registro o trascrivo
+  useEffect(() => {
+    setKeepAwake('voice', state !== 'idle')
+    return () => setKeepAwake('voice', false)
+  }, [state])
+  // schermo sempre acceso mentre registro o trascrivo
+  useEffect(() => {
+    setKeepAwake('voice', state !== 'idle')
+    return () => setKeepAwake('voice', false)
+  }, [state])
   const [error, setError] = useState('')
   // testo di avanzamento mostrato nel pulsante mentre Gemini trascrive (con i tentativi)
   const [progress, setProgress] = useState('')

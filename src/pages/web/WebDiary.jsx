@@ -191,10 +191,12 @@ function NoteAside({ note, asideMax, ghost = false }) {
 function NoteTapes({ note, peopleById, tagsById, immichUrl, immichApiKey, ghost = false }) {
   const people = (note.people || []).map((id) => peopleById.get(id)).filter(Boolean)
   const tags = (note.tags || []).map((id) => tagsById.get(id)).filter(Boolean)
-  if (!people.length && !tags.length) return null
+  // persone indicate nella nota ma non (ancora) risolte: una targhetta generica c'è sempre
+  const unknown = (note.people || []).length - people.length
+  if (!people.length && !unknown && !tags.length) return null
   return (
     <>
-      {people.length > 0 && (
+      {(people.length > 0 || unknown > 0) && (
         <span className="dn-tapes dg-tapesrow">
           {people.map((pe) => (
             <span key={pe.id} className="dn-tape" style={{ '--tape-c': personTapeColor(pe) }}>
@@ -206,6 +208,11 @@ function NoteTapes({ note, peopleById, tagsById, immichUrl, immichApiKey, ghost 
               <span className="dn-tape-name">{pe.name}</span>
             </span>
           ))}
+          {unknown > 0 && (
+            <span className="dn-tape" style={{ '--tape-c': personTapeColor({ name: 'persona' }) }}>
+              <span className="dn-tape-name">{people.length ? `+${unknown}` : unknown > 1 ? `${unknown} persone` : 'Persona'}</span>
+            </span>
+          )}
         </span>
       )}
       {tags.length > 0 && (
