@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import PhoneShell from './PhoneShell'
+import MobileTopBar from './MobileTopBar'
 import Icon from './Icon'
 import { useBackClose } from '../hooks/useBack'
 import GeminiWait from './GeminiWait'
@@ -155,9 +158,236 @@ export default function GeminiSheet({
     setCorrection('')
   }
 
+  const isPhone =
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches
+
+  const titleByMode = mode === 'clean' ? 'Ripulisci' : mode === 'write' ? "Scrivi con l'IA" : 'Gemini'
+  const inWriteForm = mode === 'write' && !preview
+  const inPreview = (mode === 'clean' || mode === 'write') && Boolean(preview) && !loading
+
+  // «indietro»: dal sotto-menu torna al menu, dal menu chiude
+  const goBackOrClose = () => {
+    haptic()
+    if (mode !== 'menu') goMenu()
+    else onClose()
+  }
+
+  // Foglio di carta con le due linguette di nastro, come la nota
+  const paper = (children, extra = '') => (
+    <div className={'ne-sheet gm-paper ' + extra}>
+      <span className="ne-tape ne-tape-a" aria-hidden="true" />
+      <span className="ne-tape ne-tape-b" aria-hidden="true" />
+      {children}
+    </div>
+  )
+
+  const customBlock = (
+    <div className="gms-instructions">
+      <button type="button" onClick={() => setCustomOpen((v) => !v)} className="gms-instructions-label">
+        <Icon name="edit" size={13} />
+        Istruzioni per le note
+        <Icon
+          name="chevron-right"
+          size={12}
+          className={'gms-instructions-chev' + (customOpen ? ' open' : '')}
+        />
+      </button>
+      {customOpen && (
+        <>
+          <textarea
+            rows={6}
+            placeholder='Es. "scrivi in tono ironico" oppure "non menzionare mai il lavoro a meno che non sia esplicito"'
+            value={customText}
+            onChange={(e) => setCustomText(e.target.value)}
+            className="gms-field"
+          />
+          {customStatus && (
+            <p className={'text-xs ' + (customStatus.ok ? 'text-save-dark' : 'text-delete-dark')}>
+              {customStatus.message}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={saveCustomText}
+            disabled={savingCustom}
+            className="gms-instructions-save"
+          >
+            {savingCustom ? 'Salvo…' : 'Salva istruzioni'}
+          </button>
+        </>
+      )}
+    </div>
+  )
+
+  let body = null
+  if (!ready) {
+    body = (
+      <p className="gms-empty">Configura una chiave API Gemini in Profilo per usare queste funzioni.</p>
+    )
+  } else if (mode === 'menu') {
+    body = (
+      <div className="gm-opts">
+        <button
+          type="button"
+          onClick={() => {
+            haptic()
+            setMode('clean')
+            runClean()
+          }}
+          disabled={!plain.trim()}
+          className="gm-opt"
+        >
+          <span className="gm-opt-icon">
+            <Icon name="check" size={20} strokeWidth={2.6} />
+          </span>
+          <span className="gm-opt-text">
+            <b>Ripulisci e sintetizza</b>
+            <span>Corregge e rende più scorrevole il testo della nota.</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            haptic()
+            setMode('write')
+          }}
+          className="gm-opt"
+        >
+          <span className="gm-opt-icon">
+            <Icon name="edit" size={20} strokeWidth={2.6} />
+          </span>
+          <span className="gm-opt-text">
+            <b>Scrivi con l'IA</b>
+            <span>Genera un nuovo contenuto da delle indicazioni.</span>
+          </span>
+        </button>
+      </div>
+    )
+  } else if (inWriteForm) {
+    body = (
+      <div className="gm-stack">
+        <p className="gm-hint">Descrivi cosa scrivere: Gemini genererà il testo della nota.</p>
+        {paper(
+          <textarea
+            autoFocus
+            placeholder="Es. una giornata di mare con amici, tono leggero…"
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
+            className="ne-body ngp-text"
+          />,
+          'gm-paper-write',
+        )}
+        <VoiceRecordButton
+          fab={isPhone}
+          apiKey={apiKey}
+          disabled={loading}
+          onTranscribed={(text) =>
+            setInstructions((p) => (p.trim() ? `${p.trim()} ${text}` : text))
+          }
+        />
+        {!isPhone && (
+          <button
+            type="button"
+            disabled={!instructions.trim() || loading}
+            onClick={runWrite}
+            className="gm-pill primary"
+          >
+            <Icon name="check" size={16} strokeWidth={2.8} />
+            {loading ? 'Scrivo…' : 'Genera'}
+          </button>
+        )}
+        {customBlock}
+      </div>
+    )
+  } else if ((mode === 'clean' || mode === 'write') && loading) {
+    body = <GeminiWait big retry={retry} />
+  } else if (inPreview) {
+    body = (
+      <div className="gm-stack">
+        <p className="gm-hint">Anteprima del nuovo testo</p>
+        {paper(<p className="ne-body gm-preview-text">{preview}</p>)}
+        <button type="button" onClick={applyPreview} className="gm-pill primary">
+          <Icon name="check" size={16} strokeWidth={2.8} />
+          Sostituisci il contenuto della nota
+        </button>
+
+        <div className="gm-corr">
+          <p className="gm-hint">
+            Non ti convince del tutto? Chiedi una piccola correzione: Gemini la applica a questo stesso
+            testo, senza ripartire da zero.
+          </p>
+          {paper(
+            <textarea
+              rows={3}
+              placeholder='Es. "accorcialo" oppure "aggiungi che eravamo anche al mare"'
+              value={correction}
+              onChange={(e) => setCorrection(e.target.value)}
+              className="ne-body ngp-text gm-corr-text"
+            />,
+            'gm-paper-corr',
+          )}
+          <button
+            type="button"
+            disabled={!correction.trim()}
+            onClick={runCorrection}
+            className="gm-pill"
+          >
+            <Icon name="edit" size={15} strokeWidth={2.6} />
+            Correggi
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  // Telefono: pagina intera, stessa estetica della nota (barra alta di cartoncino,
+  // foglio con nastri, pulsanti tondi). La spunta in alto a destra genera / sostituisce.
+  if (isPhone && mode !== 'menu' && ready) {
+    const canGenerate = inWriteForm && instructions.trim() && !loading
+    return createPortal(
+      <div className="ngp-page gm-page">
+        <PhoneShell>
+          <MobileTopBar className="mtop-note">
+            <div className="mtop-row1">
+              <button
+                type="button"
+                onClick={goBackOrClose}
+                className="mchev"
+                title={mode === 'menu' ? 'Chiudi' : 'Indietro'}
+                aria-label={mode === 'menu' ? 'Chiudi' : 'Indietro'}
+              >
+                <Icon name={mode === 'menu' ? 'x' : 'chevron-left'} size={19} strokeWidth={2.8} />
+              </button>
+              <span className="mtop-year">{titleByMode}</span>
+              {inWriteForm || inPreview ? (
+                <button
+                  type="button"
+                  disabled={inWriteForm ? !canGenerate : false}
+                  onClick={inWriteForm ? runWrite : applyPreview}
+                  title={inWriteForm ? 'Genera' : 'Sostituisci il contenuto della nota'}
+                  aria-label={inWriteForm ? 'Genera' : 'Sostituisci il contenuto della nota'}
+                  className="mcircle-action save"
+                >
+                  <Icon name="check" size={19} strokeWidth={2.8} />
+                </button>
+              ) : (
+                <span className="gm-top-spacer" aria-hidden="true" />
+              )}
+            </div>
+          </MobileTopBar>
+          <main className="mnote-main anim-page ngp-main flex flex-1 flex-col px-4 py-4">
+            {body}
+            {error && <p className="gms-error">{error}</p>}
+          </main>
+        </PhoneShell>
+      </div>,
+      document.body,
+    )
+  }
+
   return (
     <div className="ncs-backdrop" onClick={onClose}>
-      <div className="ncs-sheet gms-sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="ncs-sheet gms-sheet gms-readable" onClick={(e) => e.stopPropagation()}>
         <span className="ncs-tape a" aria-hidden="true" />
         <span className="ncs-tape b" aria-hidden="true" />
 
@@ -172,7 +402,6 @@ export default function GeminiSheet({
                 <Icon name="chevron-left" size={15} strokeWidth={2.8} />
               </button>
             )}
-            <h3 className="ncs-title">Gemini</h3>
           </div>
           <button type="button" onClick={onClose} className="gms-chev" title="Chiudi" aria-label="Chiudi">
             <Icon name="x" size={15} strokeWidth={2.8} />

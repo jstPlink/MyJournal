@@ -9,6 +9,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.94.1',
+    date: '2026-11-21 16:00',
+    changes: [
+      "Testo del contenuto della nota +10% sul telefono, sia in lettura sia in modifica.",
+      "Pannello dell'IA sul testo della nota: il pannellino con le due scelte (Ripulisci e sintetizza / Scrivi con l'IA) resta com'era, ma senza il titolo «Gemini» e con il font più leggibile della nuova nota. Dopo la scelta, sul telefono si apre una pagina intera con lo stile della nuova nota (barra in alto, foglio rigato con nastri, spunta per generare o sostituire, anteprima su foglio e correzione sotto); su web il pannello resta com'era.",
+      "Vocale: se la registrazione si ferma da sola (il telefono toglie il microfono all'app, per esempio per una chiamata, una notifica o lo schermo spento) ora lo si dice con un messaggio e la parte registrata resta salvata nei vocali, senza trascrizione automatica.",
+    ],
+  },
+  {
     version: '0.94.0',
     date: '2026-11-21 12:00',
     changes: [

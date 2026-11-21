@@ -7259,7 +7259,7 @@ li:last-child > .st-row {
 .ne-body {
   min-height: 380px;
   font-family: 'MyJournal Hand', 'Kalam', sans-serif;
-  font-size: 1.05rem;
+  font-size: 1.155rem;
   line-height: 27px;
   color: var(--color-ink);
 }
@@ -12691,4 +12691,83 @@ li:last-child > .tk-row {
   top: calc(50% - 13.5px);
   margin-top: 0;
   translate: 0 -50%;
+}
+
+/* ===== Pannello Gemini sul testo della nota (GeminiSheet): stesso stile della nota ===== */
+.gm-page .mnote-main {
+  background-color: var(--color-sand);
+}
+.gm-top-spacer {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+.gm-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.gm-hint {
+  font-family: 'MyJournal Hand', 'Kalam', sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  color: var(--color-ink-soft);
+}
+.gm-paper {
+  min-height: 0;
+  margin-top: 6px;
+}
+.gm-paper-write .ngp-text {
+  min-height: 30dvh;
+}
+.gm-paper-corr .ngp-text {
+  min-height: 0;
+}
+.gm-preview-text {
+  white-space: pre-wrap;
+  min-height: 0;
+}
+.gm-corr {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 6px;
+}
+.gm-pill {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 999px;
+  background-color: #efe7d4;
+  border: 2px dashed rgba(52, 44, 28, 0.5);
+  color: #33291c;
+  font-family: 'MyJournal Pen', 'Permanent Marker', cursive;
+  font-size: 1.12rem;
+  box-shadow: 0 3px 7px rgba(20, 12, 4, 0.2);
+  transform: rotate(-0.8deg);
+}
+.gm-pill.primary {
+  background-color: var(--color-save);
+  border-color: var(--color-save-dark);
+  color: #2d3a1a;
+}
+.gm-pill:active {
+  transform: scale(0.98);
+}
+.gm-pill:disabled {
+  opacity: 0.45;
+}
+
+/* pannellino Gemini sul testo (scelta fra le due funzioni): stesso font leggibile della nuova nota */
+.gms-readable .ncs-opt-text b {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 1.08rem;
+  font-weight: 800;
+}
+.gms-readable .ncs-opt-text span {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.88rem;
+  line-height: 1.4;
 }

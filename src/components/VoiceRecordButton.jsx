@@ -116,6 +116,7 @@ export default function VoiceRecordButton({ apiKey, onTranscribed, onSaved, disa
   const chunksRef = useRef([])
   const streamRef = useRef(null)
   const timerRef = useRef(null)
+  const userStopRef = useRef(false) // true se a fermare è stato l'utente (o la chiusura del pannello)
   const elapsedRef = useRef(0)
 
   // Il browser nasconde del tutto navigator.mediaDevices fuori da un
@@ -137,6 +138,7 @@ export default function VoiceRecordButton({ apiKey, onTranscribed, onSaved, disa
       clearInterval(timerRef.current)
       // pannello chiuso durante la registrazione: si ferma e la registrazione si salva
       // lo stesso (onstop)
+      userStopRef.current = true
       if (mediaRef.current?.state === 'recording') mediaRef.current.stop()
       streamRef.current?.getTracks().forEach((t) => t.stop())
     },
@@ -170,6 +172,7 @@ export default function VoiceRecordButton({ apiKey, onTranscribed, onSaved, disa
   }
 
   function stop() {
+    userStopRef.current = true
     clearInterval(timerRef.current)
     playSound('recStop')
     mediaRef.current?.stop()
@@ -245,7 +248,17 @@ export default function VoiceRecordButton({ apiKey, onTranscribed, onSaved, disa
         if (e.data.size) chunksRef.current.push(e.data)
       }
       rec.onstop = async () => {
+        clearInterval(timerRef.current)
         streamRef.current?.getTracks().forEach((t) => t.stop())
+        // Fermata da sola (non dall'utente): il telefono ha tolto il microfono all'app
+        // (chiamata, notifica con suono, altra app che registra, schermo spento...).
+        // La registrazione fatta fino a lì è salvata: lo si dice, senza trascrivere nulla.
+        if (!userStopRef.current) {
+          playSound('recStop')
+          setError(
+            'La registrazione si è fermata da sola (il telefono ha tolto il microfono all’app: chiamata, notifica o schermo spento). Quello che avevi detto è salvato nei vocali: puoi trascriverlo o registrare il resto.',
+          )
+        }
         const type = rec.mimeType || mimeType || 'audio/webm'
         const blob = new Blob(chunksRef.current, { type })
         // Salvato sul dispositivo con un titolo; la trascrizione la decide
@@ -259,6 +272,13 @@ export default function VoiceRecordButton({ apiKey, onTranscribed, onSaved, disa
         setState('idle')
       }
       mediaRef.current = rec
+      userStopRef.current = false
+      // se il microfono viene tolto all'app la traccia finisce: si chiude la registrazione e si salva
+      stream.getAudioTracks().forEach((tr) => {
+        tr.onended = () => {
+          if (rec.state === 'recording') rec.stop()
+        }
+      })
       rec.start()
       playSound('recStart')
       elapsedRef.current = 0

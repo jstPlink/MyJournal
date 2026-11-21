@@ -275,6 +275,8 @@ export default function NoteBook({
   const placeOn = useNoteOptions().place
   const place = !placeOn ? null : typeof form.place === 'string' ? parsePlace(form.place) : form.place
   const font = fontRem(prefs)
+  // telefono: testo del contenuto +10% (come nel foglio di modifica)
+  if (compact) font.rem = (Number(font.rem) * 1.1).toFixed(3)
   const monthLabel = p ? `${MONTHS_IT[p.mo - 1]} ${p.y}` : ''
 
   return (
