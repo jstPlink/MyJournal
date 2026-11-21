@@ -31,6 +31,7 @@ import { fileUrl } from '../../lib/pocketbase'
 import { listPeople } from '../../lib/people'
 import { listTags } from '../../lib/tags'
 import { useNoteNeighbors } from '../../hooks/useNoteNeighbors'
+import { isPlaceEnabled, useNoteOptions } from '../../lib/noteOptions'
 import { notifyNotesChanged } from '../../lib/widgetSync'
 import { pokeRecapQueue } from '../../lib/recapQueue'
 import { useAutoDraft } from '../../hooks/useAutoDraft'
@@ -147,7 +148,7 @@ export default function WebNote() {
       ...base,
       title: aiDraft.title || '',
       content: aiDraft.content || '',
-      place: aiDraft.place || null,
+      place: isPlaceEnabled() ? aiDraft.place || null : null,
       songs: aiDraft.songs || base.songs,
       mood: aiDraft.mood ?? base.mood,
       timeStart: aiDraft.timeStart || base.timeStart,
@@ -181,6 +182,8 @@ export default function WebNote() {
   const [tagSheetOpen, setTagSheetOpen] = useState(false)
   const [songSheetOpen, setSongSheetOpen] = useState(false)
   const [placeSheetOpen, setPlaceSheetOpen] = useState(false)
+  // quali opzioni aggiungere alle note (account): il luogo, per ora, è spento
+  const noteOpts = useNoteOptions()
   const [geminiSheetOpen, setGeminiSheetOpen] = useState(false)
   const fileInputRef = useRef(null)
   const editorRef = useRef(null)
@@ -604,38 +607,48 @@ export default function WebNote() {
               <span className="ne-sub-title">Aggiungi</span>
             </div>
             <div className="ne-addrow">
-              <AddTag
-                icon="image"
-                label="Immagini"
-                count={existingImages.length + previews.length}
-                onClick={() =>
-                  immichReady ? setAddSheetOpen(true) : fileInputRef.current?.click()
-                }
-              />
-              <AddTag
-                icon="user"
-                label="Persone"
-                count={selectedPeople.length}
-                onClick={() => setPeopleSheetOpen(true)}
-              />
-              <AddTag
-                icon="tag"
-                label="Tag"
-                count={selectedTags.length}
-                onClick={() => setTagSheetOpen(true)}
-              />
-              <AddTag
-                icon="music"
-                label="Canzoni"
-                count={form.songs.length}
-                onClick={() => setSongSheetOpen(true)}
-              />
-              <AddTag
-                icon="map-pin"
-                label="Luogo"
-                count={form.place ? 1 : 0}
-                onClick={() => setPlaceSheetOpen(true)}
-              />
+              {noteOpts.images && (
+                <AddTag
+                  icon="image"
+                  label="Immagini"
+                  count={existingImages.length + previews.length}
+                  onClick={() =>
+                    immichReady ? setAddSheetOpen(true) : fileInputRef.current?.click()
+                  }
+                />
+              )}
+              {noteOpts.people && (
+                <AddTag
+                  icon="user"
+                  label="Persone"
+                  count={selectedPeople.length}
+                  onClick={() => setPeopleSheetOpen(true)}
+                />
+              )}
+              {noteOpts.tags && (
+                <AddTag
+                  icon="tag"
+                  label="Tag"
+                  count={selectedTags.length}
+                  onClick={() => setTagSheetOpen(true)}
+                />
+              )}
+              {noteOpts.songs && (
+                <AddTag
+                  icon="music"
+                  label="Canzoni"
+                  count={form.songs.length}
+                  onClick={() => setSongSheetOpen(true)}
+                />
+              )}
+              {noteOpts.place && (
+                <AddTag
+                  icon="map-pin"
+                  label="Luogo"
+                  count={form.place ? 1 : 0}
+                  onClick={() => setPlaceSheetOpen(true)}
+                />
+              )}
             </div>
           </div>
           <div className="ne-sub">
@@ -789,6 +802,7 @@ export default function WebNote() {
         customInstructions={noteInstructionsOf(user)}
       />
 
+      {noteOpts.place && (
       <PlacePickerSheet
         open={placeSheetOpen}
         onClose={() => setPlaceSheetOpen(false)}
@@ -796,6 +810,7 @@ export default function WebNote() {
         mymap={mymapConfigFromUser(user)}
         dateKey={form.dateKey}
       />
+      )}
     </div>
   )
 }

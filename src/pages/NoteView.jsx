@@ -41,6 +41,7 @@ import { fileUrl } from '../lib/pocketbase'
 import { listPeople } from '../lib/people'
 import { listTags } from '../lib/tags'
 import { useNoteNeighbors } from '../hooks/useNoteNeighbors'
+import { isPlaceEnabled, useNoteOptions } from '../lib/noteOptions'
 import { haptic } from '../lib/haptics'
 import { notifyNotesChanged } from '../lib/widgetSync'
 import { pokeRecapQueue } from '../lib/recapQueue'
@@ -168,7 +169,7 @@ export default function NoteView() {
       ...base,
       title: aiDraft.title || '',
       content: aiDraft.content || '',
-      place: aiDraft.place || null,
+      place: isPlaceEnabled() ? aiDraft.place || null : null,
       songs: aiDraft.songs || base.songs,
       mood: aiDraft.mood ?? base.mood,
       timeStart: aiDraft.timeStart || base.timeStart,
@@ -201,6 +202,8 @@ export default function NoteView() {
   const [tagSheetOpen, setTagSheetOpen] = useState(false)
   const [songSheetOpen, setSongSheetOpen] = useState(false)
   const [placeSheetOpen, setPlaceSheetOpen] = useState(false)
+  // quali opzioni aggiungere alle note (account): il luogo, per ora, è spento
+  const noteOpts = useNoteOptions()
   const [geminiSheetOpen, setGeminiSheetOpen] = useState(false)
   // Nota già scritta: si apre in lettura (foglio al centro, frecce per scorrere
   // alle note vicine); la matita apre la modifica (barra strumenti a sinistra,
@@ -505,7 +508,7 @@ export default function NoteView() {
   const hasExtras =
     selectedPeople.length > 0 ||
     selectedTags.length > 0 ||
-    Boolean(form.place) ||
+    (noteOpts.place && Boolean(form.place)) ||
     form.songs.length > 0 ||
     !noImages
 
@@ -805,7 +808,7 @@ export default function NoteView() {
               )
             }
 
-            if (form.place) {
+            if (noteOpts.place && form.place) {
               sections.push(
                 <PlaceCard
                   key="place"
@@ -899,44 +902,54 @@ export default function NoteView() {
               </button>
 
               <div className="mextra-group">
-                <FabButton
-                  icon="user"
-                  active={selectedPeople.length > 0}
-                  count={selectedPeople.length}
-                  onClick={() => setPeopleSheetOpen(true)}
-                  title="Aggiungi persone"
-                />
-                <FabButton
-                  icon="tag"
-                  active={selectedTags.length > 0}
-                  count={selectedTags.length}
-                  onClick={() => setTagSheetOpen(true)}
-                  title="Aggiungi tag"
-                />
-                <FabButton
-                  icon="music"
-                  active={form.songs.length > 0}
-                  count={form.songs.length}
-                  onClick={() => setSongSheetOpen(true)}
-                  title="Aggiungi canzone"
-                />
-                <FabButton
-                  icon="map-pin"
-                  active={Boolean(form.place)}
-                  count={form.place ? 1 : 0}
-                  onClick={() => setPlaceSheetOpen(true)}
-                  title="Aggiungi luogo"
-                />
-                <FabButton
-                  icon="image-plus"
-                  iconSize={21}
-                  active={existingImages.length + previews.length > 0}
-                  count={existingImages.length + previews.length}
-                  onClick={() =>
-                    immichReady ? setAddSheetOpen(true) : fileInputRef.current?.click()
-                  }
-                  title="Aggiungi immagini"
-                />
+                {noteOpts.people && (
+                  <FabButton
+                    icon="user"
+                    active={selectedPeople.length > 0}
+                    count={selectedPeople.length}
+                    onClick={() => setPeopleSheetOpen(true)}
+                    title="Aggiungi persone"
+                  />
+                )}
+                {noteOpts.tags && (
+                  <FabButton
+                    icon="tag"
+                    active={selectedTags.length > 0}
+                    count={selectedTags.length}
+                    onClick={() => setTagSheetOpen(true)}
+                    title="Aggiungi tag"
+                  />
+                )}
+                {noteOpts.songs && (
+                  <FabButton
+                    icon="music"
+                    active={form.songs.length > 0}
+                    count={form.songs.length}
+                    onClick={() => setSongSheetOpen(true)}
+                    title="Aggiungi canzone"
+                  />
+                )}
+                {noteOpts.place && (
+                  <FabButton
+                    icon="map-pin"
+                    active={Boolean(form.place)}
+                    count={form.place ? 1 : 0}
+                    onClick={() => setPlaceSheetOpen(true)}
+                    title="Aggiungi luogo"
+                  />
+                )}
+                {noteOpts.images && (
+                  <FabButton
+                    icon="image-plus"
+                    iconSize={21}
+                    active={existingImages.length + previews.length > 0}
+                    count={existingImages.length + previews.length}
+                    onClick={() =>
+                      immichReady ? setAddSheetOpen(true) : fileInputRef.current?.click()
+                    }
+                    title="Aggiungi immagini"
+                  />
+                )}
               </div>
             </div>
           </MobileBottomBar>
@@ -1024,6 +1037,7 @@ export default function NoteView() {
         spotifyClientSecret={spotifyClientSecret}
       />
 
+      {noteOpts.place && (
       <PlacePickerSheet
         open={placeSheetOpen}
         onClose={() => setPlaceSheetOpen(false)}
@@ -1031,6 +1045,7 @@ export default function NoteView() {
         mymap={mymapConfigFromUser(user)}
         dateKey={form.dateKey}
       />
+      )}
 
       <GeminiSheet
         open={geminiSheetOpen}

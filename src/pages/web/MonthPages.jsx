@@ -3,6 +3,7 @@ import { titleFontVars } from '../../lib/noteFont'
 import { fileUrl } from '../../lib/pocketbase'
 import { dayMood, moodColor } from '../../lib/mood'
 import { plainText, parsePlace } from '../../lib/notes'
+import { isPlaceEnabled } from '../../lib/noteOptions'
 import { parseWall, weekdayLong, todayKey } from '../../lib/dates'
 import PersonAvatar from '../../components/PersonAvatar'
 import Icon from '../../components/Icon'
@@ -169,7 +170,7 @@ export default function MonthPages({
         let placeMap = null
         const places = []
         for (const n of dayNotes) {
-          const pl = parsePlace(n.place)
+          const pl = isPlaceEnabled() ? parsePlace(n.place) : null // luogo spento: non compare
           const name = pl?.name?.trim()
           if (!name) continue
           if (!placeName) {

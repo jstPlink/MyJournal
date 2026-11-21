@@ -330,6 +330,20 @@ function plainExcerpt(html, max) {
     .slice(0, max)
 }
 
+// Il luogo entra nei recap solo se l'utente lo ha acceso (campo noteOptions
+// dell'account, vedi src/lib/noteOptions.js): in caso di dubbio resta fuori.
+function placeAllowed(app, rec) {
+  try {
+    const uid = rec.get('user')
+    if (!app || !uid) return false
+    const raw = app.findRecordById('users', uid).get('noteOptions')
+    const o = raw && typeof raw === 'object' && raw.place !== undefined ? raw : JSON.parse(toString(raw))
+    return !!(o && o.place === true)
+  } catch (e) {
+    return false
+  }
+}
+
 function placeNameOf(rec) {
   const raw = String(rec.get('place') || '').trim()
   if (!raw) return ''
@@ -355,7 +369,7 @@ function noteLine(rec, app) {
   const mood = Math.round(Number(rec.get('mood')) * 100)
   const title = (rec.get('title') || '').trim()
   const excerpt = plainExcerpt(rec.get('content'), 240)
-  const place = placeNameOf(rec)
+  const place = app && placeAllowed(app, rec) ? placeNameOf(rec) : ''
   const people = app ? peopleNamesOf(app, rec) : []
   const extra = (place ? ' (luogo: ' + place + ')' : '') + (people.length ? ' (persone: ' + people.join(', ') + ')' : '')
   return '[' + (isFinite(mood) ? mood : 50) + '] ' + title + extra + (excerpt ? ' — ' + excerpt : '')

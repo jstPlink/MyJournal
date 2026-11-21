@@ -24,6 +24,7 @@ import { listVoices } from '../lib/voiceStore'
 import { toast } from '../lib/toast'
 import { describeError } from '../lib/notes'
 import { searchPlaces } from '../lib/leaflet'
+import { isPlaceEnabled } from '../lib/noteOptions'
 
 // Dialog per creare una nota intera con Gemini da un prompt scritto. Il
 // risultato apre la nota già compilata, da rivedere prima di salvare — nulla
@@ -51,7 +52,8 @@ function resolveIds(names, list, keyName) {
 }
 
 async function resolvePlace(name) {
-  if (!name) return null
+  // luogo spento: nessuna ricerca di luoghi
+  if (!name || !isPlaceEnabled()) return null
   try {
     const found = await searchPlaces(name)
     return found[0]

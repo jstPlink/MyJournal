@@ -7,6 +7,7 @@ import { MONTHS_IT, dayKey } from './dates'
 import { plainText } from './notes'
 import { pb } from './pocketbase'
 import { logGeminiRequest } from './geminiUsage'
+import { isPlaceEnabled } from './noteOptions'
 import { languageName } from './aiInstructions'
 import { hapticDone } from './haptics'
 
@@ -395,7 +396,7 @@ export async function draftNoteFromPrompt(
     '"content": string (il testo della nota, ripulito e scorrevole, più lungo e articolato delle indicazioni), ' +
     `"tags": array di stringhe prese ESATTAMENTE dall'elenco ${JSON.stringify(tagNames)} se pertinenti, altrimenti [], ` +
     `"people": array di stringhe prese ESATTAMENTE dall'elenco ${JSON.stringify(peopleNames)} se pertinenti, altrimenti [], ` +
-    '"place": string col nome del luogo se le indicazioni ne citano uno, altrimenti stringa vuota, ' +
+    (isPlaceEnabled() ? '"place": string col nome del luogo se le indicazioni ne citano uno, altrimenti stringa vuota, ' : '') +
     '"mood": numero tra 0 e 1 che stimi l\'umore raccontato (0 = pessima giornata, 0.5 = neutra, 1 = ottima giornata), dedotto dal tono e dai fatti del testo, ' +
     '"timeStart": stringa "HH:MM" (24 ore) con l\'orario di inizio più plausibile in base alle indicazioni (es. "colazione" ~ mattina presto, "cena" ~ sera); se non è deducibile usa "09:00", ' +
     '"timeEnd": stringa "HH:MM" con l\'orario di fine plausibile, successivo a timeStart di una durata ragionevole per quanto descritto; se non è deducibile usa "10:00"}\n\n' +
@@ -440,7 +441,8 @@ export async function draftNoteFromPrompt(
     people: Array.isArray(data.people)
       ? data.people.filter((x) => typeof x === 'string')
       : [],
-    place: typeof data.place === 'string' ? data.place.trim() : '',
+    // luogo spento: nessun luogo, mai (e quindi nessuna ricerca)
+    place: isPlaceEnabled() && typeof data.place === 'string' ? data.place.trim() : '',
     mood: Number.isFinite(mood) ? Math.min(1, Math.max(0, mood)) : 0.5,
     timeStart,
     timeEnd,
@@ -461,7 +463,7 @@ export function normalizeExtractedNote(n) {
     timeStart: TIME_RE.test(n.timeStart) ? n.timeStart : '',
     timeEnd: TIME_RE.test(n.timeEnd) ? n.timeEnd : '',
     people: Array.isArray(n.people) ? n.people.map(asName).filter(Boolean) : [],
-    place: asName(n.place),
+    place: isPlaceEnabled() ? asName(n.place) : '',
     tags: Array.isArray(n.tags) ? n.tags.map(asName).filter(Boolean) : [],
   }
 }
@@ -491,7 +493,7 @@ export async function extractNotesFromImage(
     '"timeStart": "HH:MM" dal primo orario del blocco, o "" se assente, ' +
     '"timeEnd": "HH:MM" dall\'ultimo orario del blocco, o "" se assente, ' +
     `"people": array di nomi di persona citati nel blocco; usa ESATTAMENTE i nomi dell'elenco ${JSON.stringify(peopleNames)} quando corrispondono, aggiungi gli altri nomi propri chiaramente citati, ` +
-    '"place": stringa col nome del luogo se chiaro dal testo, altrimenti "", ' +
+    (isPlaceEnabled() ? '"place": stringa col nome del luogo se chiaro dal testo, altrimenti "", ' : '') +
     `"tags": array preso ESATTAMENTE dall'elenco ${JSON.stringify(tagNames)} se pertinente, altrimenti []}. ` +
     'Se una giornata non ha testo, restituisci comunque una nota con "content" vuoto e il mood della riga. ' +
     'Ordina le note per data e orario.'

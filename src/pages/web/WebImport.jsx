@@ -27,6 +27,7 @@ import AddSongSheet from '../../components/AddSongSheet'
 import PlacePickerSheet from '../../components/PlacePickerSheet'
 import { mymapConfigFromUser } from '../../lib/mymap'
 import PlaceCard from '../../components/PlaceCard'
+import { useNoteOptions } from '../../lib/noteOptions'
 import AddImagesSheet from '../../components/AddImagesSheet'
 import GeminiWait from '../../components/GeminiWait'
 import ImmichPicker from '../../components/ImmichPicker'
@@ -114,6 +115,7 @@ async function resolveNames(names, list, setList, create) {
 }
 
 export default function WebImport() {
+  const noteOpts = useNoteOptions()
   const navigate = useNavigate()
   const { user } = useAuth()
   const apiKey = user?.geminiApiKey?.trim()
@@ -1271,53 +1273,55 @@ export default function WebImport() {
             )}
           </div>
 
-          {/* Luogo */}
-          <div className="rounded-2xl border border-line bg-cream p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
-                Luogo
-              </span>
-              <button
-                type="button"
-                onClick={() => setPlaceSheetOpen(true)}
-                className="rounded-full border border-line bg-tag px-3 py-1 text-xs font-bold text-ink transition hover:brightness-95"
-              >
-                {draft.place ? 'Cambia' : '+ Aggiungi'}
-              </button>
-            </div>
-            {draft.place ? (
-              draft.place.lat != null ? (
-                <PlaceCard
-                  place={draft.place}
-                  onRemove={() => setField({ place: null })}
-                />
-              ) : (
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={draft.place.name}
-                    onChange={(e) =>
-                      setField({
-                        place: { ...draft.place, name: e.target.value },
-                      })
-                    }
-                    placeholder="Nome del luogo (senza mappa)"
-                    className="min-w-0 flex-1 rounded-xl border border-line bg-tag px-3 py-2 text-sm text-ink outline-none"
+          {/* Luogo (opzione spenta: nascosto) */}
+          {noteOpts.place && (
+            <div className="rounded-2xl border border-line bg-cream p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                  Luogo
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPlaceSheetOpen(true)}
+                  className="rounded-full border border-line bg-tag px-3 py-1 text-xs font-bold text-ink transition hover:brightness-95"
+                >
+                  {draft.place ? 'Cambia' : '+ Aggiungi'}
+                </button>
+              </div>
+              {draft.place ? (
+                draft.place.lat != null ? (
+                  <PlaceCard
+                    place={draft.place}
+                    onRemove={() => setField({ place: null })}
                   />
-                  <button
-                    type="button"
-                    title="Rimuovi"
-                    onClick={() => setField({ place: null })}
-                    className="shrink-0 text-ink-soft"
-                  >
-                    <Icon name="x" size={16} />
-                  </button>
-                </div>
-              )
-            ) : (
-              <p className="text-sm italic text-ink-soft">Nessun luogo</p>
-            )}
-          </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={draft.place.name}
+                      onChange={(e) =>
+                        setField({
+                          place: { ...draft.place, name: e.target.value },
+                        })
+                      }
+                      placeholder="Nome del luogo (senza mappa)"
+                      className="min-w-0 flex-1 rounded-xl border border-line bg-tag px-3 py-2 text-sm text-ink outline-none"
+                    />
+                    <button
+                      type="button"
+                      title="Rimuovi"
+                      onClick={() => setField({ place: null })}
+                      className="shrink-0 text-ink-soft"
+                    >
+                      <Icon name="x" size={16} />
+                    </button>
+                  </div>
+                )
+              ) : (
+                <p className="text-sm italic text-ink-soft">Nessun luogo</p>
+              )}
+            </div>
+          )}
 
           {/* Canzoni */}
           <div className="rounded-2xl border border-line bg-cream p-3">
@@ -1523,13 +1527,15 @@ export default function WebImport() {
             spotifyClientId={spotifyClientId}
             spotifyClientSecret={spotifyClientSecret}
           />
-          <PlacePickerSheet
-            open={placeSheetOpen}
-            onClose={() => setPlaceSheetOpen(false)}
-            onAdd={(place) => setField({ place })}
-            mymap={mymapConfigFromUser(user)}
-            dateKey={draft.date}
-          />
+          {noteOpts.place && (
+            <PlacePickerSheet
+              open={placeSheetOpen}
+              onClose={() => setPlaceSheetOpen(false)}
+              onAdd={(place) => setField({ place })}
+              mymap={mymapConfigFromUser(user)}
+              dateKey={draft.date}
+            />
+          )}
         </>
       )}
     </div>

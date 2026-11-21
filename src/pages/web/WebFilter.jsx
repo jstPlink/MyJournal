@@ -13,6 +13,7 @@ import {
 import { listPeople, topByUsage } from '../../lib/people'
 import { listTags } from '../../lib/tags'
 import { listPlaces } from '../../lib/places'
+import { useNoteOptions } from '../../lib/noteOptions'
 import { moodColor, moodTextColor } from '../../lib/mood'
 import Icon from '../../components/Icon'
 import PersonAvatar from '../../components/PersonAvatar'
@@ -61,6 +62,7 @@ function ChipButton({ active, onClick, icon, square, children }) {
 }
 
 export default function WebFilter() {
+  const noteOpts = useNoteOptions()
   const navigate = useNavigate()
   const { user } = useAuth()
   const immichUrl = user?.immichUrl?.trim()
@@ -107,9 +109,11 @@ export default function WebFilter() {
     listTags()
       .then(setTags)
       .catch((err) => setTagsError(describeError(err)))
-    listPlaces()
-      .then(setPlaces)
-      .catch((err) => setPlacesError(describeError(err)))
+    if (noteOpts.place) {
+      listPlaces()
+        .then(setPlaces)
+        .catch((err) => setPlacesError(describeError(err)))
+    }
     songsUsageList()
       .then(setSongs)
       .catch((err) => setSongsError(describeError(err)))
@@ -287,59 +291,61 @@ export default function WebFilter() {
             />
           </div>
 
-          <div className="wf-sub">
-            <button
-              type="button"
-              onClick={() => setPlacesOpen((v) => !v)}
-              className="wf-title w-full"
-            >
-              <Icon name="map-pin" size={15} />
-              Luogo
-              {(filters.hasPlace ? 1 : 0) + (filters.place ? 1 : 0) > 0 && (
-                <span className="count">
-                  {(filters.hasPlace ? 1 : 0) + (filters.place ? 1 : 0)}
-                </span>
-              )}
-              <Icon
-                name="chevron-right"
-                size={14}
-                className={
-                  'ml-auto shrink-0 transition-transform ' +
-                  (placesOpen ? 'rotate-90' : '')
-                }
-              />
-            </button>
-            {placesOpen && (
-              <>
-                {placesError && (
-                  <p className="text-xs text-delete-dark">{placesError}</p>
+          {noteOpts.place && (
+            <div className="wf-sub">
+              <button
+                type="button"
+                onClick={() => setPlacesOpen((v) => !v)}
+                className="wf-title w-full"
+              >
+                <Icon name="map-pin" size={15} />
+                Luogo
+                {(filters.hasPlace ? 1 : 0) + (filters.place ? 1 : 0) > 0 && (
+                  <span className="count">
+                    {(filters.hasPlace ? 1 : 0) + (filters.place ? 1 : 0)}
+                  </span>
                 )}
-                <div className="wf-chips">
-                  <ChipButton
-                    icon="map-pin"
-                    active={filters.hasPlace}
-                    onClick={() => set({ hasPlace: !filters.hasPlace })}
-                  >
-                    Note con luoghi
-                  </ChipButton>
-                </div>
-                {places.length > 0 && (
-                  <div className="wf-chips mt-2">
-                    {places.map((p) => (
-                      <ChipButton
-                        key={p.id}
-                        icon="map-pin"
-                        active={filters.place === p.name}
-                        onClick={() => togglePlace(p.name)}
-                      >
-                        {p.name}
-                      </ChipButton>
-                    ))}
+                <Icon
+                  name="chevron-right"
+                  size={14}
+                  className={
+                    'ml-auto shrink-0 transition-transform ' +
+                    (placesOpen ? 'rotate-90' : '')
+                  }
+                />
+              </button>
+              {placesOpen && (
+                <>
+                  {placesError && (
+                    <p className="text-xs text-delete-dark">{placesError}</p>
+                  )}
+                  <div className="wf-chips">
+                    <ChipButton
+                      icon="map-pin"
+                      active={filters.hasPlace}
+                      onClick={() => set({ hasPlace: !filters.hasPlace })}
+                    >
+                      Note con luoghi
+                    </ChipButton>
                   </div>
-                )}
-              </>
-            )}
-          </div>
+                  {places.length > 0 && (
+                    <div className="wf-chips mt-2">
+                      {places.map((p) => (
+                        <ChipButton
+                          key={p.id}
+                          icon="map-pin"
+                          active={filters.place === p.name}
+                          onClick={() => togglePlace(p.name)}
+                        >
+                          {p.name}
+                        </ChipButton>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
 
           {peopleError && (
             <div className="wf-sub">

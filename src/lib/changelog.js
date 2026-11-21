@@ -9,6 +9,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.94.0',
+    date: '2026-11-21 12:00',
+    changes: [
+      "Il luogo è nascosto, per ora, ovunque: non compaiono più i pulsanti per aggiungerlo alle note, né il luogo nel foglio della nota, nel diario, nella vista mese e nel passaggio dall'import; sparisce anche il filtro «Luogo» in Cerca e, da Impostazioni, l'elenco «Luoghi» e MyMap. I luoghi già salvati nelle note restano nei dati e tornano se si riaccende l'opzione.",
+      "Gemini non chiede più né cerca luoghi per le note (bozza da testo, vocali e import da foto), e i recap del server non citano più i luoghi.",
+      "Nuove «Opzioni delle note» (Impostazioni → Dati utente): interruttori per scegliere cosa aggiungere alle note — persone, tag, canzoni, luogo, immagini. La scelta è sull'account, quindi uguale su tutti i dispositivi. Dopo aver creato un account compare una schermata per sceglierle subito.",
+    ],
+  },
+  {
     version: '0.93.4',
     date: '2026-11-19 14:00',
     changes: [

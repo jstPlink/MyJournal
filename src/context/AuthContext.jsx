@@ -6,6 +6,7 @@ import {
   useState,
 } from 'react'
 import { pb, isLocal } from '../lib/pocketbase'
+import { markNoteOptionsPending } from '../lib/noteOptions'
 import { resetBackend } from '../lib/backend'
 import { setMoodFormula, setMoodGradient } from '../lib/mood'
 
@@ -62,7 +63,10 @@ export function AuthProvider({ children }) {
       passwordConfirm: password,
       ...extra,
     })
-    return pb.collection('users').authWithPassword(email, password)
+    const auth = await pb.collection('users').authWithPassword(email, password)
+    // account nuovo: al primo accesso si sceglie cosa aggiungere alle note
+    markNoteOptionsPending(auth?.record?.id)
+    return auth
   }, [])
 
   const logout = useCallback(() => {

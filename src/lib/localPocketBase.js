@@ -19,7 +19,7 @@ const FILES = 'files'
 
 // Campi "speciali" per collection (il server li conosce dallo schema).
 const SCHEMAS = {
-  users: { files: ['avatar'], multi: [], json: ['moodGradient', 'settings', 'moodFormula'], number: [], date: [] },
+  users: { files: ['avatar'], multi: [], json: ['moodGradient', 'settings', 'moodFormula', 'noteOptions'], number: [], date: [] },
   note: {
     files: ['images'],
     multi: ['images', 'people', 'tags'],
@@ -560,6 +560,12 @@ export function createLocalClient() {
     if (!user) {
       user = await collection('users').create({ email: '', name: '' })
       user = table('users').get(user.id)
+      // primo avvio: si propone la scelta delle opzioni delle note (src/lib/noteOptions.js)
+      try {
+        localStorage.setItem('myjournal.noteOptionsPending:' + user.id, '1')
+      } catch {
+        // niente memoria locale
+      }
     }
     authStore.save('local', out('users', user))
 

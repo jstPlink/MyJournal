@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import NoteOptionsWelcome from './NoteOptionsWelcome'
 
 // Protegge le rotte: se non autenticati, redirect al login.
 export default function RequireAuth({ children, redirectTo = '/login' }) {
@@ -18,5 +19,10 @@ export default function RequireAuth({ children, redirectTo = '/login' }) {
     return <Navigate to={redirectTo} replace state={{ from: location }} />
   }
 
-  return children
+  return (
+    <>
+      {children}
+      <NoteOptionsWelcome />
+    </>
+  )
 }

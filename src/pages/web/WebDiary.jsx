@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useCacheRefresh } from '../../hooks/useConnection'
 import { useNav } from '../../context/NavContext'
 import { listNotesInRange, groupByDay, displayTitle, parsePlace, describeError } from '../../lib/notes'
+import { isPlaceEnabled } from '../../lib/noteOptions'
 import { listPeople } from '../../lib/people'
 import { listDreamsInRange, dreamTitle } from '../../lib/dreams'
 import { getYearRecap, regenerateYearRecap, listDayRecapsInYear, writeRecap, clearRecap } from '../../lib/recaps'
@@ -115,7 +116,7 @@ function useSnap(ref, deps) {
 }
 
 function placeOf(note) {
-  const pl = parsePlace(note.place)
+  const pl = isPlaceEnabled() ? parsePlace(note.place) : null // luogo spento: non compare
   const name = pl?.name?.trim() || ''
   let map = null
   if (name && Number.isFinite(Number(pl.lat)) && Number.isFinite(Number(pl.lon))) {

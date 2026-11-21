@@ -13,6 +13,8 @@ import SettingsSection from '../components/SettingsSection'
 import SupportSection from '../components/SupportSection'
 import { sortByName } from '../lib/sort'
 import MymapIntegration from '../components/MymapIntegration'
+import NoteOptionsControls from '../components/NoteOptionsControls'
+import { useNoteOptions } from '../lib/noteOptions'
 import AppearanceControls from '../components/AppearanceControls'
 import SoundSettings from '../components/SoundSettings'
 import MoodGradientControls from '../components/MoodGradientControls'
@@ -83,6 +85,7 @@ function TokenHelp({ which }) {
 }
 
 export default function Profile() {
+  const noteOpts = useNoteOptions()
   const navigate = useNavigate()
   const goBack = useGoBack()
   const { user, logout } = useAuth()
@@ -216,27 +219,31 @@ export default function Profile() {
     listTags()
       .then(setTags)
       .catch((err) => setTagsError(describeError(err)))
-    listPlaces()
-      .then(async (loaded) => {
-        setPlaces(loaded)
-        // Sincronizzazione una tantum (idempotente): i luoghi già scritti
-        // in note esistenti prima che "Luoghi" esistesse come elenco
-        // curato non ci finiscono da soli — li recupera qui, silenziosa,
-        // così l'elenco si autocompleta al primo giro.
-        try {
-          const { places: updated, created } = await syncPlacesFromNotes(loaded)
-          if (created > 0) setPlaces(updated)
-        } catch {
-          // sincronizzazione best-effort: l'elenco già caricato resta valido
-        }
-      })
-      .catch((err) => setPlacesError(describeError(err)))
+    if (noteOpts.place) {
+      listPlaces()
+        .then(async (loaded) => {
+          setPlaces(loaded)
+          // Sincronizzazione una tantum (idempotente): i luoghi già scritti
+          // in note esistenti prima che "Luoghi" esistesse come elenco
+          // curato non ci finiscono da soli — li recupera qui, silenziosa,
+          // così l'elenco si autocompleta al primo giro.
+          try {
+            const { places: updated, created } = await syncPlacesFromNotes(loaded)
+            if (created > 0) setPlaces(updated)
+          } catch {
+            // sincronizzazione best-effort: l'elenco già caricato resta valido
+          }
+        })
+        .catch((err) => setPlacesError(describeError(err)))
+    }
     peopleUsageCounts()
       .then(setPeopleUsage)
       .catch(() => {})
-    placesUsageCounts()
-      .then(setPlacesUsage)
-      .catch(() => {})
+    if (noteOpts.place) {
+      placesUsageCounts()
+        .then(setPlacesUsage)
+        .catch(() => {})
+    }
   }, [])
 
   async function addTag() {
@@ -548,6 +555,13 @@ export default function Profile() {
             <MoodGradientControls />
           </SettingsSection>
 
+          <SettingsSection nested title="Opzioni delle note" icon="list">
+            <p className="mb-3 text-xs text-ink-soft">
+              Scegli cosa puoi aggiungere alle note. Vale per tutto il tuo account, su ogni dispositivo.
+            </p>
+            <NoteOptionsControls />
+          </SettingsSection>
+
           <SettingsSection nested title="Persone" icon="user">
             <p className="text-xs text-ink-soft">
               Elenco delle persone selezionabili nelle note. Aggiungine dal tuo
@@ -685,113 +699,115 @@ export default function Profile() {
             <ExistingMatches query={newTag} items={tags} label="Tag già presenti" />
           </SettingsSection>
 
-          <SettingsSection nested title="Luoghi" icon="map-pin">
-            <p className="text-xs text-ink-soft">
-              Elenco dei luoghi selezionabili nelle note. Vengono aggiunti
-              anche automaticamente quando ne scegli uno da una nota.
-              Modificando nome o posizione, l'aggiornamento si propaga a tutte
-              le note collegate.
-            </p>
-            {placesError && (
-              <p className="text-xs text-delete-dark">{placesError}</p>
-            )}
-            {places.length > 0 && (
-              <div className="grid grid-cols-2 gap-1">
-                {sortByName(places).map((place) => {
-                  const editing = editingPlace?.id === place.id
-                  return (
-                    <div key={place.id} className={'min-w-0 rounded-xl px-1 py-1' + (editing ? ' col-span-2' : '')}>
-                      {editing ? (
-                        <div className="space-y-2">
-                          <input
-                            type="text"
-                            value={placeEditName}
-                            onChange={(e) => setPlaceEditName(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && savePlaceEdit()}
-                            placeholder="Nome del luogo"
-                            className="w-full rounded-xl border border-line bg-cream px-3 py-2 text-xs text-ink outline-none"
-                          />
-                          <div className="flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setPlaceMapOpen(true)}
-                              className="flex items-center gap-1 rounded-full border border-line bg-tag px-3 py-1.5 text-xs font-bold text-ink transition"
-                            >
-                              <Icon name="map-pin" size={12} />
-                              {editingPlace.lat != null ? 'Sposta' : 'Posiziona'}
-                            </button>
-                            {editingPlace.lat != null && (
-                              <span className="text-xs tabular-nums text-ink-soft">
-                                {Number(editingPlace.lat).toFixed(3)},{' '}
-                                {Number(editingPlace.lon).toFixed(3)}
+          {noteOpts.place && (
+            <SettingsSection nested title="Luoghi" icon="map-pin">
+              <p className="text-xs text-ink-soft">
+                Elenco dei luoghi selezionabili nelle note. Vengono aggiunti
+                anche automaticamente quando ne scegli uno da una nota.
+                Modificando nome o posizione, l'aggiornamento si propaga a tutte
+                le note collegate.
+              </p>
+              {placesError && (
+                <p className="text-xs text-delete-dark">{placesError}</p>
+              )}
+              {places.length > 0 && (
+                <div className="grid grid-cols-2 gap-1">
+                  {sortByName(places).map((place) => {
+                    const editing = editingPlace?.id === place.id
+                    return (
+                      <div key={place.id} className={'min-w-0 rounded-xl px-1 py-1' + (editing ? ' col-span-2' : '')}>
+                        {editing ? (
+                          <div className="space-y-2">
+                            <input
+                              type="text"
+                              value={placeEditName}
+                              onChange={(e) => setPlaceEditName(e.target.value)}
+                              onKeyDown={(e) => e.key === 'Enter' && savePlaceEdit()}
+                              placeholder="Nome del luogo"
+                              className="w-full rounded-xl border border-line bg-cream px-3 py-2 text-xs text-ink outline-none"
+                            />
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setPlaceMapOpen(true)}
+                                className="flex items-center gap-1 rounded-full border border-line bg-tag px-3 py-1.5 text-xs font-bold text-ink transition"
+                              >
+                                <Icon name="map-pin" size={12} />
+                                {editingPlace.lat != null ? 'Sposta' : 'Posiziona'}
+                              </button>
+                              {editingPlace.lat != null && (
+                                <span className="text-xs tabular-nums text-ink-soft">
+                                  {Number(editingPlace.lat).toFixed(3)},{' '}
+                                  {Number(editingPlace.lon).toFixed(3)}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                disabled={placeEditBusy || !placeEditName.trim()}
+                                onClick={savePlaceEdit}
+                                className="ml-auto rounded-full border border-save-dark bg-save px-4 py-1.5 text-xs font-bold text-ink transition disabled:opacity-50"
+                              >
+                                {placeEditBusy ? 'Salvo…' : 'Salva'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={placeEditBusy}
+                                onClick={cancelEditPlace}
+                                className="rounded-full border border-line bg-tag px-3 py-1.5 text-xs font-bold text-ink transition disabled:opacity-50"
+                              >
+                                Annulla
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-3">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-panel-2 text-ink-soft">
+                              <Icon name="map-pin" size={14} />
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
+                              {place.name}
+                            </span>
+                            {placesUsage && (
+                              <span className="shrink-0 text-xs tabular-nums text-ink-soft">
+                                {placesUsage[place.name.trim().toLowerCase()] || 0}{' '}
+                                {(placesUsage[place.name.trim().toLowerCase()] || 0) === 1
+                                  ? 'nota'
+                                  : 'note'}
                               </span>
                             )}
                             <button
                               type="button"
-                              disabled={placeEditBusy || !placeEditName.trim()}
-                              onClick={savePlaceEdit}
-                              className="ml-auto rounded-full border border-save-dark bg-save px-4 py-1.5 text-xs font-bold text-ink transition disabled:opacity-50"
+                              title="Modifica"
+                              onClick={() => startEditPlace(place)}
+                              className="shrink-0 rounded-full border border-line p-1.5 text-ink-soft transition hover:border-ink hover:text-ink"
                             >
-                              {placeEditBusy ? 'Salvo…' : 'Salva'}
+                              <Icon name="edit" size={14} />
                             </button>
                             <button
                               type="button"
-                              disabled={placeEditBusy}
-                              onClick={cancelEditPlace}
-                              className="rounded-full border border-line bg-tag px-3 py-1.5 text-xs font-bold text-ink transition disabled:opacity-50"
+                              title="Rimuovi"
+                              disabled={removingPlaceId === place.id}
+                              onClick={() => removePlace(place.id)}
+                              className="shrink-0 rounded-full border border-line p-1.5 text-ink-soft transition hover:border-delete-dark hover:text-delete-dark disabled:opacity-50"
                             >
-                              Annulla
+                              <Icon name="x" size={16} />
                             </button>
                           </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-3">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-panel-2 text-ink-soft">
-                            <Icon name="map-pin" size={14} />
-                          </span>
-                          <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
-                            {place.name}
-                          </span>
-                          {placesUsage && (
-                            <span className="shrink-0 text-xs tabular-nums text-ink-soft">
-                              {placesUsage[place.name.trim().toLowerCase()] || 0}{' '}
-                              {(placesUsage[place.name.trim().toLowerCase()] || 0) === 1
-                                ? 'nota'
-                                : 'note'}
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            title="Modifica"
-                            onClick={() => startEditPlace(place)}
-                            className="shrink-0 rounded-full border border-line p-1.5 text-ink-soft transition hover:border-ink hover:text-ink"
-                          >
-                            <Icon name="edit" size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            title="Rimuovi"
-                            disabled={removingPlaceId === place.id}
-                            onClick={() => removePlace(place.id)}
-                            className="shrink-0 rounded-full border border-line p-1.5 text-ink-soft transition hover:border-delete-dark hover:text-delete-dark disabled:opacity-50"
-                          >
-                            <Icon name="x" size={16} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => setPlaceSheetOpen(true)}
-              className="w-full rounded-full border border-line bg-tag px-4 py-2 text-xs font-bold text-ink transition"
-            >
-              + Aggiungi luogo
-            </button>
-          </SettingsSection>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setPlaceSheetOpen(true)}
+                className="w-full rounded-full border border-line bg-tag px-4 py-2 text-xs font-bold text-ink transition"
+              >
+                + Aggiungi luogo
+              </button>
+            </SettingsSection>
+          )}
 
           <SettingsSection nested title="Canzoni" icon="music">
             <p className="text-xs text-ink-soft">
@@ -863,9 +879,11 @@ export default function Profile() {
             </div>
             </SettingsSection>
 
-            <SettingsSection nested title="MyMap" icon="map-pin">
-              <MymapIntegration />
-            </SettingsSection>
+            {noteOpts.place && (
+              <SettingsSection nested title="MyMap" icon="map-pin">
+                <MymapIntegration />
+              </SettingsSection>
+            )}
 
             <SettingsSection nested title="Spotify" icon="music">
             <p className="text-xs text-ink-soft">
@@ -1130,29 +1148,33 @@ export default function Profile() {
         </div>
       )}
 
-      <PlacePickerSheet
-        open={placeSheetOpen}
-        onClose={() => setPlaceSheetOpen(false)}
-        onAdd={addPlace}
-      />
+      {noteOpts.place && (
+        <>
+          <PlacePickerSheet
+            open={placeSheetOpen}
+            onClose={() => setPlaceSheetOpen(false)}
+            onAdd={addPlace}
+          />
 
-      <PlacePickerSheet
-        open={placeMapOpen}
-        initial={
-          editingPlace
-            ? {
-                name: placeEditName || editingPlace.name,
-                lat: editingPlace.lat,
-                lon: editingPlace.lon,
-              }
-            : null
-        }
-        onClose={() => setPlaceMapOpen(false)}
-        onAdd={(p) => {
-          setEditingPlace((ep) => (ep ? { ...ep, lat: p.lat, lon: p.lon } : ep))
-          setPlaceEditName(p.name)
-        }}
-      />
+          <PlacePickerSheet
+            open={placeMapOpen}
+            initial={
+              editingPlace
+                ? {
+                    name: placeEditName || editingPlace.name,
+                    lat: editingPlace.lat,
+                    lon: editingPlace.lon,
+                  }
+                : null
+            }
+            onClose={() => setPlaceMapOpen(false)}
+            onAdd={(p) => {
+              setEditingPlace((ep) => (ep ? { ...ep, lat: p.lat, lon: p.lon } : ep))
+              setPlaceEditName(p.name)
+            }}
+          />
+        </>
+      )}
 
       {placeToDelete && (
         <div

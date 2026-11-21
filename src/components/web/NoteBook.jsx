@@ -5,6 +5,7 @@ import PersonAvatar from '../PersonAvatar'
 import Icon from '../Icon'
 import { moodColor } from '../../lib/mood'
 import { parsePlace } from '../../lib/notes'
+import { useNoteOptions } from '../../lib/noteOptions'
 import { osmTileFor, personTapeColor, tilt } from '../../lib/pagesSkin'
 import { MONTHS_IT, isWeekend, parseWall, weekdayLong } from '../../lib/dates'
 import { FONTS, FONT_SIZES, fontRem, titleFontVars } from '../../lib/noteFont'
@@ -271,7 +272,8 @@ export default function NoteBook({
   const p = parseWall(form.dateKey)
   const wknd = form.dateKey ? isWeekend(form.dateKey) : false
   const mood = Math.round(Number(form.mood) * 100)
-  const place = typeof form.place === 'string' ? parsePlace(form.place) : form.place
+  const placeOn = useNoteOptions().place
+  const place = !placeOn ? null : typeof form.place === 'string' ? parsePlace(form.place) : form.place
   const font = fontRem(prefs)
   const monthLabel = p ? `${MONTHS_IT[p.mo - 1]} ${p.y}` : ''
 
