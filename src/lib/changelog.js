@@ -9,6 +9,13 @@
 
 export const CHANGELOG = [
   {
+    version: '0.93.1',
+    date: '2026-12-12 18:00',
+    changes: [
+      "Cerca su telefono rifatta: barra di ricerca in alto e un solo pannello con i filtri (cosa, periodo, ordine, persone, tag, luogo, canzone, mood) che si riduce a un riepilogo. La ricerca si aggiorna da sola a ogni modifica e i risultati si mostrano 50 alla volta.",
+    ],
+  },
+  {
     version: '0.93.0',
     date: '2026-12-12 16:00',
     changes: [

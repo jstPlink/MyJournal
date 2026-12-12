@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import DateStub from '../components/DateStub'
 import { useNavigate } from 'react-router-dom'
 import { useGoBack } from '../hooks/useBack'
@@ -52,6 +52,45 @@ function sortNotes(list, sort) {
   return arr
 }
 
+const PAGE = 50 // risultati mostrati alla volta
+
+const PERIODS = [
+  { key: 'all', label: 'Tutto il diario' },
+  { key: 'month', label: 'Ultimo mese' },
+  { key: '3months', label: 'Ultimi 3 mesi' },
+  { key: 'year', label: 'Quest\u2019anno' },
+  { key: 'lastyear', label: 'Anno scorso' },
+  { key: 'custom', label: 'Da / a\u2026' },
+]
+
+const ymd = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+// da/a (AAAA-MM-GG, vuoti = senza limite) per un periodo predefinito
+function periodBounds(key) {
+  const now = new Date()
+  const y = now.getFullYear()
+  switch (key) {
+    case 'month':
+      return { from: ymd(new Date(y, now.getMonth() - 1, now.getDate())), to: '' }
+    case '3months':
+      return { from: ymd(new Date(y, now.getMonth() - 3, now.getDate())), to: '' }
+    case 'year':
+      return { from: `${y}-01-01`, to: '' }
+    case 'lastyear':
+      return { from: `${y - 1}-01-01`, to: `${y - 1}-12-31` }
+    default:
+      return null
+  }
+}
+
+const KINDS = [
+  { key: 'notes', label: 'Note' },
+  { key: 'drafts', label: 'Bozze' },
+  { key: 'dreams', label: 'Sogni' },
+  { key: 'all', label: 'Tutto' },
+]
+
 const inputCls = 'wf-input'
 
 function ChipButton({ active, onClick, icon, square, children }) {
@@ -74,11 +113,10 @@ export default function FilterView() {
   const { user } = useAuth()
   const immichUrl = user?.immichUrl?.trim()
   const immichApiKey = user?.immichApiKey?.trim()
-  const [peopleOpen, setPeopleOpen] = useState(false)
-  const [placesOpen, setPlacesOpen] = useState(false)
-  const [tagsOpen, setTagsOpen] = useState(false)
-  const [sortOpen, setSortOpen] = useState(false)
-  const [songsOpen, setSongsOpen] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(true) // pannello dei filtri aperto o ridotto al riepilogo
+  const [openSec, setOpenSec] = useState('') // sezione a chip aperta: 'people' | 'tags' | 'places' | 'songs'
+  const [period, setPeriod] = useState('all') // vedi PERIODS
+  const [visible, setVisible] = useState(PAGE) // quanti risultati mostrare (a blocchi)
   const [peopleUsage, setPeopleUsage] = useState(null)
   const [showAllPeople, setShowAllPeople] = useState(false)
   const [filters, setFilters] = useState({
@@ -86,8 +124,7 @@ export default function FilterView() {
     to: '',
     moodMin: 0,
     moodMax: 100,
-    sort: 'mood-desc',
-    limit: '',
+    sort: 'date-desc',
     text: '',
     place: '',
     song: '',
@@ -159,8 +196,11 @@ export default function FilterView() {
     set({ song: filters.song === title ? '' : title })
   }
 
+  // La ricerca parte da sola a ogni cambio di filtro (testo con una piccola attesa); l'ultima
+  // richiesta vince. Le note sono già in memoria: si filtra in locale, senza rete.
+  const reqRef = useRef(0)
   async function applyFilters() {
-    haptic()
+    const req = ++reqRef.current
     setLoading(true)
     setError('')
     try {
@@ -186,15 +226,54 @@ export default function FilterView() {
         drafts: kind === 'drafts' ? 'only' : 'exclude',
       })
       const sorted = [...sortNotes(list, filters.sort), ...dreamList]
-      const limit = Number(filters.limit)
-      setResults(limit > 0 ? sorted.slice(0, limit) : sorted)
+      if (req !== reqRef.current) return
+      setResults(sorted)
+      setVisible(PAGE)
     } catch (err) {
+      if (req !== reqRef.current) return
       setError(describeError(err))
       setResults([])
     } finally {
-      setLoading(false)
+      if (req === reqRef.current) setLoading(false)
     }
   }
+
+  const applyRef = useRef(applyFilters)
+  applyRef.current = applyFilters
+  const firstRun = useRef(true)
+  useEffect(() => {
+    const t = setTimeout(() => applyRef.current(), firstRun.current ? 0 : 350)
+    firstRun.current = false
+    return () => clearTimeout(t)
+  }, [filters, kind])
+
+  function pickPeriod(key) {
+    setPeriod(key)
+    const b = periodBounds(key)
+    if (b) set(b)
+    else if (key === 'all') set({ from: '', to: '' })
+  }
+
+  const personNames = people.filter((p) => filters.personIds.includes(p.id)).map((p) => p.name)
+  const tagNames = tags.filter((x) => filters.tagIds.includes(x.id)).map((x) => x.name)
+  const moodActive = filters.moodMin > 0 || filters.moodMax < 100
+  const periodLabel = PERIODS.find((x) => x.key === period)?.label
+  const summary = [
+    KINDS.find((k) => k.key === kind)?.label,
+    period !== 'all' && periodLabel,
+    ...personNames.slice(0, 2),
+    personNames.length > 2 && `+${personNames.length - 2}`,
+    ...tagNames.slice(0, 1).map((x) => `#${x}`),
+    filters.place,
+    filters.song,
+    filters.hasSongs && 'con canzoni',
+    filters.hasPlace && 'con luoghi',
+    moodActive && `mood ${filters.moodMin}\u2013${filters.moodMax}`,
+  ]
+    .filter(Boolean)
+    .join(' \u00b7 ')
+
+  const shown = useMemo(() => (results ? results.slice(0, visible) : null), [results, visible])
 
   return (
     <PhoneShell>
@@ -218,392 +297,162 @@ export default function FilterView() {
       </MobileTopBar>
 
       <main className="anim-page flex-1 overflow-y-auto no-scrollbar px-3 py-4">
-        <div className="space-y-2.5">
-          <div className="wf-sub">
-            <p className="wf-title">
-              <Icon name="list" size={15} />
-              Mostra
-            </p>
-            <div className="wf-chips">
-              <ChipButton active={kind === 'notes'} onClick={() => setKind('notes')}>
-                Note
-              </ChipButton>
-              <ChipButton icon="edit" active={kind === 'drafts'} onClick={() => setKind('drafts')}>
-                Bozze
-              </ChipButton>
-              <ChipButton icon="moon" active={kind === 'dreams'} onClick={() => setKind('dreams')}>
-                Sogni
-              </ChipButton>
-              <ChipButton active={kind === 'all'} onClick={() => setKind('all')}>
-                Tutto
-              </ChipButton>
-            </div>
-            {(kind === 'dreams' || kind === 'all') && (
-              <p className="text-xs text-ink-soft">
-                Per i sogni valgono solo periodo e testo (titolo e descrizione).
-              </p>
-            )}
-          </div>
+        <div className="fv-q">
+          <Icon name="search" size={16} />
+          <input
+            type="text"
+            placeholder="Cerca nel testo…"
+            aria-label="Cerca nel testo"
+            value={filters.text}
+            onChange={(e) => set({ text: e.target.value })}
+          />
+          {filters.text && (
+            <button type="button" aria-label="Svuota" onClick={() => set({ text: '' })} className="fv-x">
+              <Icon name="x" size={14} />
+            </button>
+          )}
+        </div>
 
-          <div className="wf-sub">
-            <p className="wf-title">
-              <Icon name="calendar" size={15} />
-              Periodo
-            </p>
-            <div className="wf-row">
-              <input
-                type="date"
-                aria-label="Da"
-                value={filters.from}
-                onChange={(e) => set({ from: e.target.value })}
-                className={inputCls}
-              />
-              <span className="wf-sep">–</span>
-              <input
-                type="date"
-                aria-label="A"
-                value={filters.to}
-                onChange={(e) => set({ to: e.target.value })}
-                className={inputCls}
-              />
-            </div>
-          </div>
+        <div className="fv-panel">
+          <button type="button" className="fv-sum" onClick={() => setPanelOpen((v) => !v)} aria-expanded={panelOpen}>
+            <span className="fv-sum-t">{summary || 'Nessun filtro'}</span>
+            <Icon name="chevron-down" size={16} className={'shrink-0 transition-transform ' + (panelOpen ? 'rotate-180' : '')} />
+          </button>
 
-          <div className="wf-sub">
-            <p className="wf-title">
-              <Icon name="sparkles" size={15} />
-              Mood (0–100)
-            </p>
-            <div className="wf-row">
-              <input
-                type="number"
-                min={0}
-                max={100}
-                step={5}
-                aria-label="Mood minimo"
-                value={filters.moodMin}
-                onChange={(e) => set({ moodMin: Number(e.target.value) })}
-                className={inputCls}
-              />
-              <span className="wf-sep">–</span>
-              <input
-                type="number"
-                min={0}
-                max={100}
-                step={5}
-                aria-label="Mood massimo"
-                value={filters.moodMax}
-                onChange={(e) => set({ moodMax: Number(e.target.value) })}
-                className={inputCls}
-              />
-            </div>
-          </div>
+          {panelOpen && (
+            <div className="fv-body">
+              <div className="fv-grid">
+                <label className="fv-sel">
+                  <small>Cosa</small>
+                  <select value={kind} onChange={(e) => setKind(e.target.value)}>
+                    {KINDS.map((k) => (
+                      <option key={k.key} value={k.key}>{k.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="fv-sel">
+                  <small>Periodo</small>
+                  <select value={period} onChange={(e) => pickPeriod(e.target.value)}>
+                    {PERIODS.map((k) => (
+                      <option key={k.key} value={k.key}>{k.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="fv-sel">
+                  <small>Ordine</small>
+                  <select value={filters.sort} onChange={(e) => set({ sort: e.target.value })}>
+                    {SORTS.map((s) => (
+                      <option key={s.key} value={s.key}>{s.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" className="fv-sel fv-btn" onClick={() => setOpenSec(openSec === 'people' ? '' : 'people')}>
+                  <small>Persone</small>
+                  <span>{personNames.length ? personNames.slice(0, 2).join(', ') + (personNames.length > 2 ? ` +${personNames.length - 2}` : '') : 'Qualsiasi'}</span>
+                </button>
+                <button type="button" className="fv-sel fv-btn" onClick={() => setOpenSec(openSec === 'tags' ? '' : 'tags')}>
+                  <small>Tag</small>
+                  <span>{tagNames.length ? tagNames.slice(0, 2).join(', ') + (tagNames.length > 2 ? ` +${tagNames.length - 2}` : '') : 'Qualsiasi'}</span>
+                </button>
+                {noteOpts.place ? (
+                  <button type="button" className="fv-sel fv-btn" onClick={() => setOpenSec(openSec === 'places' ? '' : 'places')}>
+                    <small>Luogo</small>
+                    <span>{filters.place || (filters.hasPlace ? 'Con luogo' : 'Qualsiasi')}</span>
+                  </button>
+                ) : null}
+                <button type="button" className="fv-sel fv-btn" onClick={() => setOpenSec(openSec === 'songs' ? '' : 'songs')}>
+                  <small>Canzone</small>
+                  <span>{filters.song || (filters.hasSongs ? 'Con canzone' : 'Qualsiasi')}</span>
+                </button>
+              </div>
 
-          <div className="wf-sub">
-            <p className="wf-title">
-              <Icon name="search" size={15} />
-              Testo (titolo e contenuto)
-            </p>
-            <input
-              type="text"
-              placeholder="Cerca nel testo…"
-              value={filters.text}
-              onChange={(e) => set({ text: e.target.value })}
-              className={inputCls}
-            />
-          </div>
-
-          {noteOpts.place && (
-            <div className="wf-sub">
-              <button
-                type="button"
-                onClick={() => setPlacesOpen((v) => !v)}
-                className="wf-title w-full"
-              >
-                <Icon name="map-pin" size={15} />
-                Luogo
-                {(filters.hasPlace ? 1 : 0) + (filters.place ? 1 : 0) > 0 && (
-                  <span className="count">
-                    {(filters.hasPlace ? 1 : 0) + (filters.place ? 1 : 0)}
-                  </span>
-                )}
-                <Icon
-                  name="chevron-right"
-                  size={14}
-                  className={
-                    'ml-auto shrink-0 transition-transform ' +
-                    (placesOpen ? 'rotate-90' : '')
-                  }
-                />
-              </button>
-              {placesOpen && (
-                <>
-                  {placesError && (
-                    <p className="text-xs text-delete-dark">{placesError}</p>
-                  )}
-                  <div className="wf-chips">
-                    <ChipButton
-                      icon="map-pin"
-                      active={filters.hasPlace}
-                      onClick={() => set({ hasPlace: !filters.hasPlace })}
-                    >
-                      Note con luoghi
-                    </ChipButton>
-                  </div>
-                  {places.length > 0 && (
-                    <div className="wf-chips mt-2">
-                      {places.map((p) => (
-                        <ChipButton
-                          key={p.id}
-                          icon="map-pin"
-                          active={filters.place === p.name}
-                          onClick={() => togglePlace(p.name)}
-                        >
-                          {p.name}
-                        </ChipButton>
-                      ))}
-                    </div>
-                  )}
-                </>
+              {(kind === 'dreams' || kind === 'all') && (
+                <p className="fv-note">Per i sogni valgono solo periodo e testo.</p>
               )}
-            </div>
-          )}
 
-          {peopleError && (
-            <div className="wf-sub">
-              <p className="wf-title">
-                <Icon name="user" size={15} />
-                Persone
-              </p>
-              <p className="text-xs text-delete-dark">{peopleError}</p>
-            </div>
-          )}
+              {period === 'custom' && (
+                <div className="wf-row mt-2">
+                  <input type="date" aria-label="Da" value={filters.from} onChange={(e) => set({ from: e.target.value })} className={inputCls} />
+                  <span className="wf-sep">–</span>
+                  <input type="date" aria-label="A" value={filters.to} onChange={(e) => set({ to: e.target.value })} className={inputCls} />
+                </div>
+              )}
 
-          {people.length > 0 && (
-            <div className="wf-sub">
-              <button
-                type="button"
-                onClick={() => setPeopleOpen((v) => !v)}
-                className="wf-title w-full"
-              >
-                <Icon name="user" size={15} />
-                Persone
-                {filters.personIds.length > 0 && (
-                  <span className="count">{filters.personIds.length}</span>
-                )}
-                <Icon
-                  name="chevron-right"
-                  size={14}
-                  className={
-                    'ml-auto shrink-0 transition-transform ' +
-                    (peopleOpen ? 'rotate-90' : '')
-                  }
-                />
-              </button>
-              {peopleOpen && (
-                <>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {(showAllPeople
-                      ? people
-                      : topByUsage(people, peopleUsage, filters.personIds, 10)
-                    ).map((p) => {
+              <div className="fv-mood">
+                <small>Mood</small>
+                <input type="number" min={0} max={100} step={5} aria-label="Mood minimo" value={filters.moodMin} onChange={(e) => set({ moodMin: Number(e.target.value) })} className={inputCls} />
+                <span className="wf-sep">–</span>
+                <input type="number" min={0} max={100} step={5} aria-label="Mood massimo" value={filters.moodMax} onChange={(e) => set({ moodMax: Number(e.target.value) })} className={inputCls} />
+              </div>
+
+              {openSec === 'people' && (
+                <div className="fv-chips">
+                  {peopleError && <p className="text-xs text-delete-dark">{peopleError}</p>}
+                  <div className="flex flex-wrap gap-1.5">
+                    {(showAllPeople ? people : topByUsage(people, peopleUsage, filters.personIds, 10)).map((p) => {
                       const active = filters.personIds.includes(p.id)
                       return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => togglePerson(p.id)}
-                          className={'wf-chip' + (active ? ' active' : '')}
-                        >
-                          <PersonAvatar
-                            person={p}
-                            immichUrl={immichUrl}
-                            immichApiKey={immichApiKey}
-                            size={20}
-                          />
+                        <button key={p.id} type="button" onClick={() => togglePerson(p.id)} className={'wf-chip' + (active ? ' active' : '')}>
+                          <PersonAvatar person={p} immichUrl={immichUrl} immichApiKey={immichApiKey} size={20} />
                           {p.name}
                         </button>
                       )
                     })}
                   </div>
                   {people.length > 10 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllPeople((v) => !v)}
-                      className="wf-more"
-                    >
-                      {showAllPeople
-                        ? 'Mostra solo le più frequenti'
-                        : `Mostra tutte (${people.length})`}
+                    <button type="button" onClick={() => setShowAllPeople((v) => !v)} className="wf-more">
+                      {showAllPeople ? 'Mostra solo le più frequenti' : `Mostra tutte (${people.length})`}
                     </button>
                   )}
-                </>
+                </div>
               )}
-            </div>
-          )}
 
-          {tagsError && (
-            <div className="wf-sub">
-              <p className="wf-title">
-                <Icon name="tag" size={15} />
-                Tag
-              </p>
-              <p className="text-xs text-delete-dark">{tagsError}</p>
-            </div>
-          )}
+              {openSec === 'tags' && (
+                <div className="fv-chips">
+                  {tagsError && <p className="text-xs text-delete-dark">{tagsError}</p>}
+                  <div className="wf-chips">
+                    {tags.map((x) => (
+                      <ChipButton key={x.id} square icon="tag" active={filters.tagIds.includes(x.id)} onClick={() => toggleTag(x.id)}>
+                        {x.name}
+                      </ChipButton>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-          {tags.length > 0 && (
-            <div className="wf-sub">
-              <button
-                type="button"
-                onClick={() => setTagsOpen((v) => !v)}
-                className="wf-title w-full"
-              >
-                <Icon name="tag" size={15} />
-                Tag
-                {filters.tagIds.length > 0 && (
-                  <span className="count">{filters.tagIds.length}</span>
-                )}
-                <Icon
-                  name="chevron-right"
-                  size={14}
-                  className={
-                    'ml-auto shrink-0 transition-transform ' +
-                    (tagsOpen ? 'rotate-90' : '')
-                  }
-                />
-              </button>
-              {tagsOpen && (
-                <div className="wf-chips">
-                  {tags.map((t) => (
-                    <ChipButton
-                      key={t.id}
-                      square
-                      icon="tag"
-                      active={filters.tagIds.includes(t.id)}
-                      onClick={() => toggleTag(t.id)}
-                    >
-                      {t.name}
+              {openSec === 'places' && noteOpts.place && (
+                <div className="fv-chips">
+                  {placesError && <p className="text-xs text-delete-dark">{placesError}</p>}
+                  <div className="wf-chips">
+                    <ChipButton icon="map-pin" active={filters.hasPlace} onClick={() => set({ hasPlace: !filters.hasPlace })}>
+                      Note con luoghi
                     </ChipButton>
-                  ))}
+                    {places.map((p) => (
+                      <ChipButton key={p.id} icon="map-pin" active={filters.place === p.name} onClick={() => togglePlace(p.name)}>
+                        {p.name}
+                      </ChipButton>
+                    ))}
+                  </div>
                 </div>
               )}
-            </div>
-          )}
 
-          {songsError && (
-            <div className="wf-sub">
-              <p className="wf-title">
-                <Icon name="music" size={15} />
-                Canzoni
-              </p>
-              <p className="text-xs text-delete-dark">{songsError}</p>
-            </div>
-          )}
-
-          <div className="wf-sub">
-            <button
-              type="button"
-              onClick={() => setSongsOpen((v) => !v)}
-              className="wf-title w-full"
-            >
-              <Icon name="music" size={15} />
-              Canzoni
-              {(filters.hasSongs ? 1 : 0) + (filters.song ? 1 : 0) > 0 && (
-                <span className="count">
-                  {(filters.hasSongs ? 1 : 0) + (filters.song ? 1 : 0)}
-                </span>
-              )}
-              <Icon
-                name="chevron-right"
-                size={14}
-                className={
-                  'ml-auto shrink-0 transition-transform ' +
-                  (songsOpen ? 'rotate-90' : '')
-                }
-              />
-            </button>
-            {songsOpen && (
-              <>
-                <div className="wf-chips">
-                  <ChipButton
-                    icon="music"
-                    active={filters.hasSongs}
-                    onClick={() => set({ hasSongs: !filters.hasSongs })}
-                  >
-                    Note con canzoni
-                  </ChipButton>
-                </div>
-                {songs.length > 0 && (
-                  <div className="wf-chips mt-2">
+              {openSec === 'songs' && (
+                <div className="fv-chips">
+                  {songsError && <p className="text-xs text-delete-dark">{songsError}</p>}
+                  <div className="wf-chips">
+                    <ChipButton icon="music" active={filters.hasSongs} onClick={() => set({ hasSongs: !filters.hasSongs })}>
+                      Note con canzoni
+                    </ChipButton>
                     {songs.map((s) => (
-                      <ChipButton
-                        key={s.title}
-                        icon="cassette"
-                        active={filters.song === s.title}
-                        onClick={() => toggleSong(s.title)}
-                      >
+                      <ChipButton key={s.title} icon="cassette" active={filters.song === s.title} onClick={() => toggleSong(s.title)}>
                         {s.title}
                       </ChipButton>
                     ))}
                   </div>
-                )}
-              </>
-            )}
-          </div>
-
-          <div className="wf-sub">
-            <button
-              type="button"
-              onClick={() => setSortOpen((v) => !v)}
-              className="wf-title w-full"
-            >
-              <Icon name="chart" size={15} />
-              Ordina per
-              <Icon
-                name="chevron-right"
-                size={14}
-                className={
-                  'ml-auto shrink-0 transition-transform ' +
-                  (sortOpen ? 'rotate-90' : '')
-                }
-              />
-            </button>
-            {sortOpen && (
-              <div className="wf-chips-col">
-                {SORTS.map((s) => (
-                  <ChipButton
-                    key={s.key}
-                    active={filters.sort === s.key}
-                    onClick={() => set({ sort: s.key })}
-                  >
-                    {s.label}
-                  </ChipButton>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="wf-sub">
-            <p className="wf-title">
-              <Icon name="list" size={15} />
-              Numero massimo di risultati
-            </p>
-            <input
-              type="number"
-              min={1}
-              inputMode="numeric"
-              aria-label="Numero massimo di risultati"
-              value={filters.limit}
-              onChange={(e) => set({ limit: e.target.value })}
-              placeholder="Tutte"
-              className={inputCls}
-            />
-          </div>
-
-          <button type="button" onClick={applyFilters} disabled={loading} className="wf-apply">
-            {loading ? 'Cerco…' : 'Applica filtri'}
-          </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="mt-5">
@@ -613,22 +462,18 @@ export default function FilterView() {
             </p>
           )}
 
-          {results === null && !error && (
-            <p className="wf-empty">
-              Imposta i filtri e premi "Applica filtri".
-            </p>
-          )}
+          {results === null && !error && <p className="wf-empty">Cerco…</p>}
 
           {results !== null && (
             <>
-              <p className="wf-results-head">
+              <p className="wf-results-head" aria-busy={loading}>
                 {kind === 'notes' || kind === 'drafts'
                   ? `${results.length} ${results.length === 1 ? 'nota trovata' : 'note trovate'}`
                   : `${results.length} ${results.length === 1 ? 'risultato' : 'risultati'}`}
               </p>
               <div className="wf-results">
                 <ul>
-                  {results.map((n, i) =>
+                  {shown.map((n, i) =>
                     n._dream ? (
                       <li key={'d' + n.id}>
                         <button type="button" onClick={() => navigate(`/dream/${n.id}`)} className="dream-result">
@@ -666,6 +511,11 @@ export default function FilterView() {
 )}
                 </ul>
               </div>
+              {results.length > visible && (
+                <button type="button" className="fv-more" onClick={() => setVisible((v) => v + PAGE)}>
+                  Mostra altre {Math.min(PAGE, results.length - visible)}
+                </button>
+              )}
             </>
           )}
         </div>
