@@ -12851,8 +12851,8 @@ li:last-child > .tk-row {
   box-shadow: 0 8px 20px -14px rgba(20, 12, 4, 0.3);
   overflow: hidden;
 }
-.fv-toggle { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: -3px 0; border: 1.5px solid var(--color-ink-soft); border-radius: 10px; background: var(--color-cream); color: var(--color-ink); }
-.fv-toggle.on { background: var(--color-tag); border-color: var(--color-ink); }
+.fv-toggle { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: -3px 0; border: 1px solid var(--color-line); border-radius: 50%; background: transparent; color: var(--color-ink-soft); }
+.fv-toggle.on { background: var(--color-tag); color: var(--color-ink); }
 .fv-sum { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; border: 0; background: transparent; text-align: left; color: var(--color-ink); font-size: 0.85rem; font-weight: 700; }
 .fv-sum-t { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .fv-body { padding: 0 12px 12px; border-top: 1px solid var(--color-line); padding-top: 10px; }

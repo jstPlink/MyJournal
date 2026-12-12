@@ -379,10 +379,6 @@ export default function FilterView() {
                 </button>
               </div>
 
-              {(kind === 'dreams' || kind === 'all') && (
-                <p className="fv-note">Per i sogni valgono solo periodo e testo.</p>
-              )}
-
               {period === 'custom' && (
                 <div className="wf-row mt-2">
                   <input type="date" aria-label="Da" value={filters.from} onChange={(e) => set({ from: e.target.value })} className={inputCls} />

@@ -9,6 +9,13 @@
 
 export const CHANGELOG = [
   {
+    version: '0.94.6',
+    date: '2026-12-12 20:30',
+    changes: [
+      "Cerca su telefono: pulsante dei filtri tondo con un contorno più discreto; tolta la nota sui sogni.",
+    ],
+  },
+  {
     version: '0.94.5',
     date: '2026-12-12 20:00',
     changes: [
