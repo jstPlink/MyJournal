@@ -27,6 +27,24 @@ export function hapticDone() {
   }
 }
 
+// Tocco leggero ma ben percepibile per i pulsanti dei filtri (la vibrazione breve di haptic()
+// su Android è molto tenue): 22 ms sul telefono, 6 ms nel browser.
+export function hapticTick() {
+  const now = Date.now()
+  if (now - last < 40) return
+  last = now
+  try {
+    if (Capacitor.isNativePlatform()) {
+      if (Capacitor.getPlatform() === 'android') Haptics.vibrate({ duration: 22 }).catch(() => {})
+      else Haptics.impact({ style: ImpactStyle.Light }).catch(() => {})
+    } else if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(6)
+    }
+  } catch {
+    /* non supportato: ignora */
+  }
+}
+
 export function haptic(ms = 4, sound = 'tap') {
   const now = Date.now()
   if (now - last < 40) return

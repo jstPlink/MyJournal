@@ -23,7 +23,7 @@ import { listPlaces } from '../lib/places'
 import { useNoteOptions } from '../lib/noteOptions'
 import { moodColor, moodTextColor } from '../lib/mood'
 import { dateRangeBounds, dayKey, dayMonthLabel, todayKey } from '../lib/dates'
-import { haptic } from '../lib/haptics'
+import { haptic, hapticTick } from '../lib/haptics'
 import { listDreamsFiltered, dreamTitle } from '../lib/dreams'
 
 const SORTS = [
@@ -98,7 +98,7 @@ function ChipButton({ active, onClick, icon, square, children }) {
     <button
       type="button"
       onClick={() => {
-        haptic(4)
+        hapticTick()
         onClick()
       }}
       className={'wf-chip' + (square ? ' sq' : '') + (active ? ' active' : '')}
@@ -125,8 +125,8 @@ export default function FilterView() {
   const [filters, setFilters] = useState({
     from: '',
     to: '',
-    moodMin: 0,
-    moodMax: 100,
+    moodMin: '',
+    moodMax: '',
     sort: 'date-desc',
     text: '',
     place: '',
@@ -208,8 +208,8 @@ export default function FilterView() {
     setError('')
     try {
       const { start, end } = dateRangeBounds(filters.from, filters.to)
-      const moodMin = filters.moodMin > 0 ? filters.moodMin / 100 : undefined
-      const moodMax = filters.moodMax < 100 ? filters.moodMax / 100 : undefined
+      const moodMin = filters.moodMin !== '' ? Math.min(100, Number(filters.moodMin)) / 100 : undefined
+      const moodMax = filters.moodMax !== '' ? Math.min(100, Number(filters.moodMax)) / 100 : undefined
       const dreamList =
         kind === 'notes' || kind === 'drafts'
           ? []
@@ -259,7 +259,7 @@ export default function FilterView() {
 
   const personNames = people.filter((p) => filters.personIds.includes(p.id)).map((p) => p.name)
   const tagNames = tags.filter((x) => filters.tagIds.includes(x.id)).map((x) => x.name)
-  const moodActive = filters.moodMin > 0 || filters.moodMax < 100
+  const moodActive = filters.moodMin !== '' || filters.moodMax !== ''
   const periodLabel = PERIODS.find((x) => x.key === period)?.label
   const summary = [
     KINDS.find((k) => k.key === kind)?.label,
@@ -271,7 +271,7 @@ export default function FilterView() {
     filters.song,
     filters.hasSongs && 'con canzoni',
     filters.hasPlace && 'con luoghi',
-    moodActive && `mood ${filters.moodMin}\u2013${filters.moodMax}`,
+    moodActive && `mood ${filters.moodMin || 0}\u2013${filters.moodMax || 100}`,
   ]
     .filter(Boolean)
     .join(' \u00b7 ')
@@ -300,6 +300,7 @@ export default function FilterView() {
       </MobileTopBar>
 
       <main className="anim-page flex-1 overflow-y-auto no-scrollbar px-3 py-4">
+        <div className="fv-panel">
         <div className="fv-q">
           <Icon name="search" size={16} />
           <input
@@ -310,24 +311,23 @@ export default function FilterView() {
             onChange={(e) => set({ text: e.target.value })}
           />
           {filters.text && (
-            <button type="button" aria-label="Svuota" onClick={() => { haptic(4); set({ text: '' }) }} className="fv-x">
+            <button type="button" aria-label="Svuota" onClick={() => { hapticTick(); set({ text: '' }) }} className="fv-x">
               <Icon name="x" size={14} />
             </button>
           )}
           <button
             type="button"
             className={'fv-toggle' + (panelOpen ? ' on' : '')}
-            onClick={() => { haptic(4); setPanelOpen((v) => !v) }}
+            onClick={() => { hapticTick(); setPanelOpen((v) => !v) }}
             aria-label={panelOpen ? 'Comprimi i filtri' : 'Mostra i filtri'}
             aria-expanded={panelOpen}
             title={panelOpen ? 'Comprimi i filtri' : 'Mostra i filtri'}
           >
-            <Icon name="settings" size={16} />
+            <Icon name="sliders" size={17} />
           </button>
         </div>
 
-        <div className="fv-panel">
-          <button type="button" className="fv-sum" onClick={() => { haptic(4); setPanelOpen((v) => !v) }} aria-expanded={panelOpen}>
+          <button type="button" className="fv-sum" onClick={() => { hapticTick(); setPanelOpen((v) => !v) }} aria-expanded={panelOpen}>
             <span className="fv-sum-t">{summary || 'Nessun filtro'}</span>
             <Icon name="chevron-down" size={16} className={'shrink-0 transition-transform ' + (panelOpen ? 'rotate-180' : '')} />
           </button>
@@ -337,7 +337,7 @@ export default function FilterView() {
               <div className="fv-grid">
                 <label className="fv-sel">
                   <small>Cosa</small>
-                  <select value={kind} onChange={(e) => { haptic(4); setKind(e.target.value) }}>
+                  <select value={kind} onChange={(e) => { hapticTick(); setKind(e.target.value) }}>
                     {KINDS.map((k) => (
                       <option key={k.key} value={k.key}>{k.label}</option>
                     ))}
@@ -345,7 +345,7 @@ export default function FilterView() {
                 </label>
                 <label className="fv-sel">
                   <small>Periodo</small>
-                  <select value={period} onChange={(e) => { haptic(4); pickPeriod(e.target.value) }}>
+                  <select value={period} onChange={(e) => { hapticTick(); pickPeriod(e.target.value) }}>
                     {PERIODS.map((k) => (
                       <option key={k.key} value={k.key}>{k.label}</option>
                     ))}
@@ -353,27 +353,27 @@ export default function FilterView() {
                 </label>
                 <label className="fv-sel">
                   <small>Ordine</small>
-                  <select value={filters.sort} onChange={(e) => { haptic(4); set({ sort: e.target.value }) }}>
+                  <select value={filters.sort} onChange={(e) => { hapticTick(); set({ sort: e.target.value }) }}>
                     {SORTS.map((s) => (
                       <option key={s.key} value={s.key}>{s.label}</option>
                     ))}
                   </select>
                 </label>
-                <button type="button" className="fv-sel fv-btn" onClick={() => { haptic(4); setOpenSec(openSec === 'people' ? '' : 'people') }}>
+                <button type="button" className="fv-sel fv-btn" onClick={() => { hapticTick(); setOpenSec(openSec === 'people' ? '' : 'people') }}>
                   <small>Persone</small>
                   <span>{personNames.length ? personNames.slice(0, 2).join(', ') + (personNames.length > 2 ? ` +${personNames.length - 2}` : '') : 'Qualsiasi'}</span>
                 </button>
-                <button type="button" className="fv-sel fv-btn" onClick={() => { haptic(4); setOpenSec(openSec === 'tags' ? '' : 'tags') }}>
+                <button type="button" className="fv-sel fv-btn" onClick={() => { hapticTick(); setOpenSec(openSec === 'tags' ? '' : 'tags') }}>
                   <small>Tag</small>
                   <span>{tagNames.length ? tagNames.slice(0, 2).join(', ') + (tagNames.length > 2 ? ` +${tagNames.length - 2}` : '') : 'Qualsiasi'}</span>
                 </button>
                 {noteOpts.place ? (
-                  <button type="button" className="fv-sel fv-btn" onClick={() => { haptic(4); setOpenSec(openSec === 'places' ? '' : 'places') }}>
+                  <button type="button" className="fv-sel fv-btn" onClick={() => { hapticTick(); setOpenSec(openSec === 'places' ? '' : 'places') }}>
                     <small>Luogo</small>
                     <span>{filters.place || (filters.hasPlace ? 'Con luogo' : 'Qualsiasi')}</span>
                   </button>
                 ) : null}
-                <button type="button" className="fv-sel fv-btn" onClick={() => { haptic(4); setOpenSec(openSec === 'songs' ? '' : 'songs') }}>
+                <button type="button" className="fv-sel fv-btn" onClick={() => { hapticTick(); setOpenSec(openSec === 'songs' ? '' : 'songs') }}>
                   <small>Canzone</small>
                   <span>{filters.song || (filters.hasSongs ? 'Con canzone' : 'Qualsiasi')}</span>
                 </button>
@@ -393,9 +393,9 @@ export default function FilterView() {
 
               <div className="fv-mood">
                 <small>Mood</small>
-                <input type="number" min={0} max={100} step={5} aria-label="Mood minimo" value={filters.moodMin} onChange={(e) => set({ moodMin: Number(e.target.value) })} className={inputCls} />
+                <input type="text" inputMode="numeric" placeholder="0" aria-label="Mood minimo" value={filters.moodMin} onChange={(e) => set({ moodMin: e.target.value.replace(/\D/g, '').slice(0, 3) })} className={inputCls} />
                 <span className="wf-sep">–</span>
-                <input type="number" min={0} max={100} step={5} aria-label="Mood massimo" value={filters.moodMax} onChange={(e) => set({ moodMax: Number(e.target.value) })} className={inputCls} />
+                <input type="text" inputMode="numeric" placeholder="100" aria-label="Mood massimo" value={filters.moodMax} onChange={(e) => set({ moodMax: e.target.value.replace(/\D/g, '').slice(0, 3) })} className={inputCls} />
               </div>
 
               {openSec === 'people' && (
@@ -405,7 +405,7 @@ export default function FilterView() {
                     {(showAllPeople ? people : topByUsage(people, peopleUsage, filters.personIds, 10)).map((p) => {
                       const active = filters.personIds.includes(p.id)
                       return (
-                        <button key={p.id} type="button" onClick={() => { haptic(4); togglePerson(p.id) }} className={'wf-chip' + (active ? ' active' : '')}>
+                        <button key={p.id} type="button" onClick={() => { hapticTick(); togglePerson(p.id) }} className={'wf-chip' + (active ? ' active' : '')}>
                           <PersonAvatar person={p} immichUrl={immichUrl} immichApiKey={immichApiKey} size={20} />
                           {p.name}
                         </button>
@@ -413,7 +413,7 @@ export default function FilterView() {
                     })}
                   </div>
                   {people.length > 10 && (
-                    <button type="button" onClick={() => { haptic(4); setShowAllPeople((v) => !v) }} className="wf-more">
+                    <button type="button" onClick={() => { hapticTick(); setShowAllPeople((v) => !v) }} className="wf-more">
                       {showAllPeople ? 'Mostra solo le più frequenti' : `Mostra tutte (${people.length})`}
                     </button>
                   )}
@@ -525,7 +525,7 @@ export default function FilterView() {
                 </ul>
               </div>
               {results.length > visible && (
-                <button type="button" className="fv-more" onClick={() => { haptic(4); setVisible((v) => v + PAGE) }}>
+                <button type="button" className="fv-more" onClick={() => { hapticTick(); setVisible((v) => v + PAGE) }}>
                   Mostra altre {Math.min(PAGE, results.length - visible)}
                 </button>
               )}

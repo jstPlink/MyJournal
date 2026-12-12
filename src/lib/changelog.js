@@ -9,6 +9,13 @@
 
 export const CHANGELOG = [
   {
+    version: '0.94.5',
+    date: '2026-12-12 20:00',
+    changes: [
+      "Cerca su telefono: la barra di ricerca sta dentro il pannello; il pulsante dei filtri ha un'icona a cursori e un contorno; il mood si può cancellare del tutto (niente più 070 o 030); vibrazione più percepibile sui pulsanti dei filtri.",
+    ],
+  },
+  {
     version: '0.94.4',
     date: '2026-12-12 19:00',
     changes: [
