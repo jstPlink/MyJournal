@@ -12840,7 +12840,19 @@ li:last-child > .tk-row {
 .fv-q { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; border: 1.5px solid var(--color-line); background: var(--color-cream); color: var(--color-ink-soft); }
 .fv-q input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: 0.95rem; color: var(--color-ink); }
 .fv-x { border: 0; background: transparent; color: inherit; padding: 2px; }
-.fv-panel { margin: 10px 0 6px; border-radius: 14px; border: 1.5px solid var(--color-line); background: var(--color-cream); overflow: hidden; }
+.fv-panel {
+  margin: 10px 0 6px;
+  border-radius: 14px;
+  border: 1px solid var(--color-line);
+  background-color: var(--color-cream);
+  background-image: var(--sb-grain), var(--sb-fiber);
+  background-size: 150px 150px, 220px 220px;
+  background-blend-mode: multiply, soft-light;
+  box-shadow: 0 8px 20px -14px rgba(20, 12, 4, 0.3);
+  overflow: hidden;
+}
+.fv-toggle { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin: -4px -8px -4px 0; border: 0; border-radius: 50%; background: transparent; color: inherit; }
+.fv-toggle.on { background: var(--color-tag); color: var(--color-ink); }
 .fv-sum { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; border: 0; background: transparent; text-align: left; color: var(--color-ink); font-size: 0.85rem; font-weight: 700; }
 .fv-sum-t { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .fv-body { padding: 0 12px 12px; border-top: 1px solid var(--color-line); padding-top: 10px; }

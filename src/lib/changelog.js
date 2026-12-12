@@ -9,16 +9,10 @@
 
 export const CHANGELOG = [
   {
-    version: '0.93.1',
-    date: '2026-12-12 18:00',
+    version: '0.94.4',
+    date: '2026-12-12 19:00',
     changes: [
-      "Cerca su telefono rifatta: barra di ricerca in alto e un solo pannello con i filtri (cosa, periodo, ordine, persone, tag, luogo, canzone, mood) che si riduce a un riepilogo. La ricerca si aggiorna da sola a ogni modifica e i risultati si mostrano 50 alla volta.",
-    ],
-  },
-  {
-    version: '0.93.0',
-    date: '2026-12-12 16:00',
-    changes: [
+      "Cerca su telefono rifatta: barra di ricerca con pulsante per comprimere i filtri e un solo pannello (cosa, periodo, ordine, persone, tag, luogo, canzone, mood) con lo sfondo della lista. Di base mostra tutto (note, bozze escluse, e sogni), si aggiorna da sola a ogni modifica, mostra 50 risultati alla volta e dà un leggero feedback tattile.",
       "Bozze nel database: una nota abbandonata prima del salvataggio resta come post-it giallo nel giorno in cui l'avevi creata (si tocca per riprenderla), si trova con il filtro «Bozze» in Cerca e non conta in statistiche, mood e riassunti. Se il server non è aggiornato resta la bozza sul dispositivo.",
       "Selettore degli orari: lo scorrimento a due dita sul touchpad ora funziona senza cliccare prima un'ora.",
       "Vista giorno: la canzone della nota compare sotto la descrizione (disco con la copertina, titolo e artista).",
