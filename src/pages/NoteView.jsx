@@ -406,7 +406,7 @@ export default function NoteView() {
     try {
       const rec = creating
         ? await createNote(form, { newFiles, peopleIds, tagIds })
-        : await updateNote(effectiveId, form, { newFiles, removedImages, peopleIds, tagIds })
+        : await updateNote(effectiveId, record?.draft ? { ...form, draft: false } : form, { newFiles, removedImages, peopleIds, tagIds })
 
       // Adotta il record salvato: eventuali nuovi salvataggi diventano update.
       if (creating) {

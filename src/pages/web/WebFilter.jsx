@@ -89,7 +89,7 @@ export default function WebFilter() {
     hasSongs: false,
     hasPlace: false,
   })
-  const [kind, setKind] = useState('notes') // cosa cercare: 'notes' | 'dreams' | 'all'
+  const [kind, setKind] = useState('notes') // cosa cercare: 'notes' | 'drafts' | 'dreams' | 'all'
   const [results, setResults] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -160,7 +160,7 @@ export default function WebFilter() {
       const moodMin = filters.moodMin > 0 ? filters.moodMin / 100 : undefined
       const moodMax = filters.moodMax < 100 ? filters.moodMax / 100 : undefined
       const dreamList =
-        kind === 'notes'
+        kind === 'notes' || kind === 'drafts'
           ? []
           : (await listDreamsFiltered({ start, end, text: filters.text })).map((d) => ({ ...d, _dream: true }))
       const list = kind === 'dreams' ? [] : await listNotesFiltered({
@@ -175,6 +175,7 @@ export default function WebFilter() {
         tagIds: filters.tagIds,
         hasSongs: filters.hasSongs,
         hasPlace: filters.hasPlace,
+        drafts: kind === 'drafts' ? 'only' : 'exclude',
       })
       const sorted = [...sortNotes(list, filters.sort), ...dreamList]
       const limit = Number(filters.limit)
@@ -209,6 +210,9 @@ export default function WebFilter() {
               <ChipButton active={kind === 'notes'} onClick={() => setKind('notes')}>
                 Note
               </ChipButton>
+              <ChipButton icon="edit" active={kind === 'drafts'} onClick={() => setKind('drafts')}>
+                Bozze
+              </ChipButton>
               <ChipButton icon="moon" active={kind === 'dreams'} onClick={() => setKind('dreams')}>
                 Sogni
               </ChipButton>
@@ -216,7 +220,7 @@ export default function WebFilter() {
                 Tutto
               </ChipButton>
             </div>
-            {kind !== 'notes' && (
+            {(kind === 'dreams' || kind === 'all') && (
               <p className="text-xs text-ink-soft">
                 Per i sogni valgono solo periodo e testo (titolo e descrizione).
               </p>
@@ -600,7 +604,7 @@ export default function WebFilter() {
           {results !== null && (
             <>
               <p className="wf-results-head">
-                {kind === 'notes'
+                {kind === 'notes' || kind === 'drafts'
                   ? `${results.length} ${results.length === 1 ? 'nota trovata' : 'note trovate'}`
                   : `${results.length} ${results.length === 1 ? 'risultato' : 'risultati'}`}
               </p>

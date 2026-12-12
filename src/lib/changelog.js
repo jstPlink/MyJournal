@@ -9,6 +9,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.93.0',
+    date: '2026-12-12 16:00',
+    changes: [
+      "Bozze nel database: una nota abbandonata prima del salvataggio resta come post-it giallo nel giorno in cui l'avevi creata (si tocca per riprenderla), si trova con il filtro «Bozze» in Cerca e non conta in statistiche, mood e riassunti. Se il server non è aggiornato resta la bozza sul dispositivo.",
+      "Selettore degli orari: lo scorrimento a due dita sul touchpad ora funziona senza cliccare prima un'ora.",
+      "Vista giorno: la canzone della nota compare sotto la descrizione (disco con la copertina, titolo e artista).",
+    ],
+  },
+  {
     version: '0.94.3',
     date: '2026-11-21 19:00',
     changes: [

@@ -52,6 +52,7 @@ onRecordAfterUpdateSuccess((e) => {
   // disponibile si segna comunque, per sicurezza.)
   const changed =
     !original ||
+    original.get('draft') !== e.record.get('draft') ||
     original.get('content') !== e.record.get('content') ||
     original.get('mood') !== e.record.get('mood')
   if (changed) {

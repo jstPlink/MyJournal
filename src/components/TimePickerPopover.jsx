@@ -64,8 +64,10 @@ export default function TimePickerPopover({
   useEffect(() => {
     if (!open) return
     const lists = [hourListRef.current, minuteListRef.current].filter(Boolean)
+    // il touchpad (due dita) manda tanti piccoli scatti: si lascia lo scorrimento nativo;
+    // solo gli scatti grandi della rotellina del mouse vengono ridotti
     const onWheel = (e) => {
-      if (e.ctrlKey) return
+      if (e.ctrlKey || e.deltaMode !== 0 || Math.abs(e.deltaY) < 50) return
       e.preventDefault()
       e.currentTarget.scrollTop += e.deltaY * WHEEL_GAIN
     }

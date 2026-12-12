@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { ClockNav, ClockDropdownList } from '../../components/web/ClockNav'
 import DayPages from './DayPages'
 import PeriodRecapCard from '../../components/PeriodRecapCard'
-import { listNotesForDay, describeError } from '../../lib/notes'
+import { listNotesForDay, listDraftNotesForDay, describeError } from '../../lib/notes'
 import { listDreamsForDay } from '../../lib/dreams'
 import { listPeople } from '../../lib/people'
 import { listTags } from '../../lib/tags'
@@ -37,6 +37,7 @@ export default function WebDay() {
   const { user } = useAuth()
   const [notes, setNotes] = useState([])
   const [dreams, setDreams] = useState([])
+  const [drafts, setDrafts] = useState([])
   const [people, setPeople] = useState([])
   const [tags, setTags] = useState([])
   const [loading, setLoading] = useState(true)
@@ -54,6 +55,7 @@ export default function WebDay() {
       list.sort((a, b) => startOf(a) - startOf(b))
       setNotes(list)
       setDreams(await listDreamsForDay(date))
+      setDrafts(await listDraftNotesForDay(date).catch(() => []))
     } catch (err) {
       setError(describeError(err))
       setNotes([])
@@ -258,6 +260,7 @@ export default function WebDay() {
             peopleById={peopleById}
             tagsById={tagsById}
             dreams={dreams}
+            drafts={drafts}
             immichUrl={user?.immichUrl?.trim()}
             immichApiKey={user?.immichApiKey?.trim()}
             onCreate={() => navigate(`/note/new?date=${date}`)}

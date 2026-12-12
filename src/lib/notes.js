@@ -123,6 +123,12 @@ async function readyStore({ wait = false } = {}) {
   return sameUser()
 }
 
+// Bozze (migration 1758000026): note abbandonate prima del salvataggio. Restano nel
+// database ma fuori da viste, statistiche e conteggi; si vedono come post-it nel loro
+// giorno (listDraftNotesForDay) e con il filtro «Bozze» di Cerca.
+export const isDraftNote = (n) => n?.draft === true
+const withoutDrafts = (list) => list.filter((n) => !isDraftNote(n))
+
 function sortByTimeStart(list) {
   return list.sort((a, b) => (a.timeStart < b.timeStart ? -1 : a.timeStart > b.timeStart ? 1 : 0))
 }
@@ -137,17 +143,29 @@ export async function listNotesInRange({ start, end }, { fresh = false } = {}) {
     if (fresh) await refreshNotesStore({ silent: false })
     if (await readyStore()) {
       return sortByTimeStart(
-        [...store.byId.values()].filter((n) => n.date >= start && n.date <= end),
+        [...store.byId.values()].filter((n) => !isDraftNote(n) && n.date >= start && n.date <= end),
       )
     }
   }
   // La collection non ha i campi autodate `created`/`updated`: ordinare solo
   // per `timeStart` (poi eventualmente lato client).
-  return cachedRead(`range:${start}|${end}`, () =>
-    pb.collection(COLLECTION).getFullList({
-      filter: pb.filter('date >= {:start} && date <= {:end}', { start, end }),
-      sort: 'timeStart',
-    }),
+  return withoutDrafts(
+    await cachedRead(`range:${start}|${end}`, () =>
+      pb.collection(COLLECTION).getFullList({
+        filter: pb.filter('date >= {:start} && date <= {:end}', { start, end }),
+        sort: 'timeStart',
+      }),
+    ),
+  )
+}
+
+// Bozze di un giorno (post-it della vista giorno), dalla più vecchia alla più recente.
+export async function listDraftNotesForDay(date) {
+  if (isLocal) return []
+  const { start, end } = dayRange(date)
+  if (!(await readyStore({ wait: true }))) return []
+  return sortByTimeStart(
+    [...store.byId.values()].filter((n) => isDraftNote(n) && n.date >= start && n.date <= end),
   )
 }
 
@@ -157,13 +175,13 @@ export async function listNotesInRange({ start, end }, { fresh = false } = {}) {
 // massimo di PocketBase) e cache dedicata; con la cache già piena la pagina
 // mostra subito i dati salvati e si aggiorna in background.
 // Se l'archivio in memoria (sopra) è disponibile si legge da lì, senza rete.
-const STATS_FIELDS = 'id,title,date,timeStart,timeEnd,mood,people,tags,place'
+const STATS_FIELDS = 'id,title,date,timeStart,timeEnd,mood,people,tags,place,draft'
 export async function listAllNotesLight({ fresh = false } = {}) {
   if (!isLocal) {
     if (fresh) await refreshNotesStore({ silent: false })
-    if (await readyStore({ wait: true })) return sortByTimeStart([...store.byId.values()])
+    if (await readyStore({ wait: true })) return sortByTimeStart(withoutDrafts([...store.byId.values()]))
   }
-  return cachedRead(
+  const light = await cachedRead(
     'notes:statsLight',
     () =>
       pb.collection(COLLECTION).getFullList({
@@ -179,6 +197,7 @@ export async function listAllNotesLight({ fresh = false } = {}) {
       },
     },
   )
+  return withoutDrafts(light || [])
 }
 
 // Una nota "a cavallo della notte" (fine prima dell'inizio, es. 22:00 → 03:00)
@@ -215,7 +234,7 @@ export async function getNote(id) {
 // Conteggio di tutte le note mai scritte (nessun filtro sull'anno): una
 // pagina da 1 elemento basta, serve solo `totalItems`.
 export async function countAllNotes() {
-  if (!isLocal && (await readyStore({ wait: true }))) return store.byId.size
+  if (!isLocal && (await readyStore({ wait: true }))) return withoutDrafts([...store.byId.values()]).length
   return cachedRead('count', async () => {
     const res = await pb.collection(COLLECTION).getList(1, 1, { fields: 'id' })
     return res.totalItems
@@ -277,6 +296,8 @@ function commonFields(data, opts) {
   fd.append('songs', JSON.stringify(data.songs ?? []))
   // carattere della nota (migration 1758000024); se manca non si tocca quello salvato
   if (data.font) fd.append('font', JSON.stringify(data.font))
+  // bozza (migration 1758000026): se manca non si tocca; false = nota pubblicata
+  if (data.draft !== undefined) fd.append('draft', data.draft ? 'true' : 'false')
   fd.append('timeStart', toPbTime(data.timeStart))
   fd.append('timeEnd', toPbTime(data.timeEnd))
   const imagesField = appendImages ? 'images+' : 'images'
@@ -333,6 +354,18 @@ export async function createNote(
     queue,
   )
   storeUpsert(rec)
+  return rec
+}
+
+// Salva una nota abbandonata come bozza nel database. Se il server non conosce ancora il
+// campo `draft` (migration non applicata) la nota creata NON sarebbe una bozza: in quel
+// caso si cancella subito e si lancia un errore, così resta la bozza sul dispositivo.
+export async function createDraftNote(data, { peopleIds = [], tagIds = [] } = {}) {
+  const rec = await createNote({ ...data, draft: true }, { peopleIds, tagIds, queue: false })
+  if (rec?.draft !== true) {
+    await deleteNote(rec.id, { queue: false }).catch(() => {})
+    throw new Error('Il server non supporta ancora le bozze.')
+  }
   return rec
 }
 
@@ -559,6 +592,7 @@ export async function listNotesFiltered({
   tagIds,
   hasSongs,
   hasPlace,
+  drafts = 'exclude', // 'exclude' | 'only'
 } = {}) {
   // Con l'archivio in memoria (vedi sopra) i filtri su date, mood e luogo
   // si applicano in locale, senza richiesta al server; la sintassi `~` di
@@ -602,6 +636,7 @@ export async function listNotesFiltered({
     const filter = clauses.length ? pb.filter(clauses.join(' && '), params) : ''
     list = await pb.collection(COLLECTION).getFullList({ filter, sort: 'date' })
   }
+  list = drafts === 'only' ? list.filter(isDraftNote) : withoutDrafts(list)
   if (personIds && personIds.length) {
     list = list.filter((n) => (n.people || []).some((id) => personIds.includes(id)))
   }

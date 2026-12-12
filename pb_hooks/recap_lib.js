@@ -310,7 +310,7 @@ function notesForUserInRange(app, userId, range) {
   try {
     return app.findRecordsByFilter(
       'note',
-      'user = {:user} && date >= {:start} && date <= {:end}',
+      'user = {:user} && date >= {:start} && date <= {:end} && draft != true',
       'timeStart',
       500,
       0,
@@ -677,6 +677,10 @@ function dayKeyOfRecord(rec) {
 // quelli correnti, il suo mese e il suo anno: un mese o un anno ancora in corso
 // non si riassumono finché non sono finiti (lo fa markClosedPeriods).
 function queueFromNote(app, record, original) {
+  // le bozze (note abbandonate) non entrano nei recap; se una bozza diventa nota (o viceversa)
+  // il giorno va ricalcolato, altrimenti non c'è niente da fare
+  const wasDraft = Boolean(original && original.get('draft'))
+  if (record.get('draft') && (!original || wasDraft)) return
   const userId = record.get('user')
   if (!userId || !geminiApiKeyFor(app, userId)) return
   const keys = {}

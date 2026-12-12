@@ -342,7 +342,7 @@ export default function WebNote() {
     try {
       const rec = creating
         ? await createNote({ ...form, font: effFont }, { newFiles, peopleIds, tagIds })
-        : await updateNote(effectiveId, { ...form, font: effFont }, { newFiles, removedImages, peopleIds, tagIds })
+        : await updateNote(effectiveId, { ...form, font: effFont, ...(record?.draft ? { draft: false } : {}) }, { newFiles, removedImages, peopleIds, tagIds })
 
       if (creating) {
         discardDraft()

@@ -84,11 +84,12 @@ const BARE_H = 54 // altezza minima di una riga: solo cartellino del mood e tito
 const BARE_H_PHONE = 38 // sul telefono il mood è un quadratino: la riga minima è più bassa
 const TAPE_H = 37 // altezza di una targhetta persona/tag nella colonna completa
 const POLA_H = 132 // altezza delle due polaroid nella versione completa
+const SONG_H = 30 // altezza della riga con la canzone sotto la descrizione
 
 // Altezza che serve alla versione completa (targhette in colonna, polaroid).
 function fullNeed(it) {
   const tapes = it.people.length + it.tags.length
-  return Math.max(tapes ? tapes * TAPE_H + 14 : 0, it.imgs.length ? POLA_H : 0)
+  return Math.max(tapes ? tapes * TAPE_H + 14 : 0, it.imgs.length ? POLA_H : 0, it.song ? HEAD_H + SONG_H + 8 : 0)
 }
 
 function startMinutesOf(value) {
@@ -161,6 +162,7 @@ export default function DayPages({
   immichApiKey,
   onCreate, // opzionale: con il giorno vuoto offre «Crea la prima nota»
   dreams = [], // sogni del giorno: pallino con la luna sull'asse + nuvoletta (lib/dreams.js)
+  drafts = [], // bozze del giorno (note abbandonate, salvate nel database): post-it
 }) {
   const trackRef = useRef(null)
   const [bareH] = useState(() =>
@@ -208,6 +210,8 @@ export default function DayPages({
         tags,
         imgs,
         imgsCarousel,
+        song: (n.songs || [])[0] || null,
+        songCount: (n.songs || []).length,
       }
     })
     list.sort((a, b) => a.startMin - b.startMin)
@@ -240,7 +244,7 @@ export default function DayPages({
                 .reduce((s, l) => s + Math.max(1, Math.ceil(l.length / CHARS_PER_LINE)), 0)
             : 0,
         )
-        const contentMax = Math.max(HEAD_H + lines * LINE_H * k + 8, fullNeed(it))
+        const contentMax = Math.max(HEAD_H + lines * LINE_H * k + (it.song ? SONG_H : 0) + 8, fullNeed(it))
         // l'altezza segue la durata della nota (da inizio a fine), anche se il
         // contenuto ne occupa meno: se lo spazio non basta (note vicine) si passa
         // alle versioni compatte; senza orario di fine, quanto serve al contenuto
@@ -272,6 +276,26 @@ export default function DayPages({
             <span className="day-mood-cap">MOOD</span>
             <b>{Math.round(moodValue * 100)}</b>
           </span>
+        )}
+        {drafts.length > 0 && (
+          <div className="day-drafts" aria-label="Bozze del giorno">
+            {drafts.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                className="day-postit"
+                style={{ '--r': `${tilt(`${d.id}pi`, 2.5).toFixed(2)}deg` }}
+                title="Bozza: tocca per riprenderla"
+                onClick={() => {
+                  haptic(4, 'page')
+                  onNavigate(`/note/${d.id}`)
+                }}
+              >
+                <span className="dpi-tag">BOZZA</span>
+                <span className="dpi-t">{d.title?.trim() || noteText(d.content).slice(0, 40) || 'Senza titolo'}</span>
+              </button>
+            ))}
+          </div>
         )}
         <div className="day-track" ref={trackRef}>
           <div className="day-rail" aria-hidden="true">
@@ -387,6 +411,18 @@ export default function DayPages({
                           <span className="dg-tcard dr-title" style={titleFontVars(it.id)}>{it.title}</span>
                         </span>
                         {it.body && <span className="dr-desc">{it.body}</span>}
+                        {it.song && (
+                          <span className="dr-song" title={[it.song.title, it.song.artist].filter(Boolean).join(' — ')}>
+                            <span
+                              className="dr-disc"
+                              style={it.song.thumbnailUrl ? { '--cover': `url(${it.song.thumbnailUrl})` } : undefined}
+                            />
+                            <span className="dr-song-t">
+                              {[it.song.title, it.song.artist].filter(Boolean).join(' — ') || 'Canzone'}
+                            </span>
+                            {it.songCount > 1 && <span className="dr-song-n">+{it.songCount - 1}</span>}
+                          </span>
+                        )}
                       </span>
 
                       {(side.minis.length > 0 || side.photo) && (
