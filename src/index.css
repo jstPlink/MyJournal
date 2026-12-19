@@ -4218,13 +4218,14 @@ li:last-child > .wd-month-row {
 .wd-month-bars {
   height: 22px;
   display: flex;
-  align-items: flex-end;
+  align-items: stretch;
   gap: 1.5px;
 }
+/* tacchette tutte della stessa dimensione: il mood si legge solo dal colore */
 .wd-month-bars i {
   flex: 1;
   min-width: 1px;
-  border-radius: 1px 1px 0 0;
+  border-radius: 1px;
   display: block;
 }
 .wd-month-bars-ticks {

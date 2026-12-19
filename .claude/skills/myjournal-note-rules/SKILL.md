@@ -141,3 +141,52 @@ Vedi la skill `myjournal-analyze-sheet` e `scripts/mjlib.py` (profili `annales`,
 - D&D = Dnd (tag Gioco). Symposium = locale (cena); Pozioni magiche = gioco da tavolo (i numeri sono punteggi). Prah partecipa alla villa da Noemi (19/8) ma non al Toyo.
 - Il Carpe Diem del 17–18/8 è una nota unica con la passeggiata a Mesole (Fra e Valerio): da quando l'utente esce a quando torna sono con lui.
 - Inserite le note 14–31/8 tranne la grande nota del 17/8 (12:00–20:25), in attesa della divisione in più attività scelta dall'utente.
+
+## Foglio v2 riletto dall'utente (da gennaio 2025, 08/11/2026)
+- Nuovo flusso: l'utente rilegge il foglio `Annales 2020 - 2025 v2.xlsx` e marca le note: **riga vuota = nuova nota**, `// Titolo` = titolo, `*77` = mood (0-100), `/*Nome Cognome, Nome` = persone. Il mood del giorno non si guarda più. Parser: `C:\Users\plink\Desktop\Note\parse_v2.py <anno> <mese>` → `<anno>-<mm>-v2-note.json` + riepilogo con tutte le segnalazioni.
+- Titoli in maiuscolo, «Lavoro - » → `LAVORO - `. Testo verbatim (blocco senza la riga `//`). Le foto le carica l'utente.
+- Blocco senza `//` dopo una nota con titolo = continuazione di quella nota (unirlo e segnalarlo); blocco senza `//` a inizio giornata = parte della nota precedente (non importare).
+- Mood scritto senza `*` (es. `//Titolo 72`) = mood, ma chiedere sempre conferma; mood mancante: chiedere sempre.
+- Fine nota: ultima riga se è un orario da solo, altrimenti dedotta (+60 min, lavoro 18:00) e segnalata. Persone: solo quelle dopo `/*`; ambigue o non in anagrafica: chiedere sempre.
+- Tag: chiedere sempre. Videogioco a Layton, KH3, Mario Party, VR. **Sostegno Amico** (tag creato): ogni nota che cita SostegnoAmico, Pomystar o Jessica Tarquini.
+- **Febbraio–aprile 2025 (utente, 09/11/2026)**: nel file normale (non v2) i tag si scrivono `--VIDEOGIOCO`, `--SERIETV`, `--gioco` nell'intestazione; elenchi di persone possono essere senza virgole («Mamma Pierangelo»). Alias: mamma = Stefania Parascandolo, Pier = Pierangelo Remelli. Giorno breve senza `//` (4/2, 10/2): titolo dalla colonna G e mood dalla H. Blocco senza `//` a inizio giornata = prosecuzione della nota precedente (22/3 → 21/3). Sostegno Amico anche quando c'è la persona Jessica Tarquini (creata, come Beatrice Zagato, Mara Pogurschi, Dario Maiocchi, Martina Rezzani, Luigi Di Benedetto). Mattia (di Jessica) non creare. Compleanno 20/2 = 18:00–00:00; titolo del 30/4 resta «TITOLO PROVVISORIO» come scritto.
+- **Settembre 2023 (utente, 09/11/2026)**: nel periodo, `giulia` = Giulia Palumbo ovunque. Blocchi senza `//` a inizio giornata (chat notturne) = prosecuzione della nota del giorno precedente: si aggiungono al testo e la fine viene portata all'ultima riga (le note possono finire il giorno dopo); blocchi con soli orari si ignorano. Tag `--projectslime` = Project Slime, `--amon` = Amon (anche dal titolo). Lorenzo Lezzi creato. Lorcana = tag Gioco. In contesto Amon: paolo/gianluca/ratch/antonello = i quattro Amon. Il confronto dei nomi ignora spazi e accenti (De Blasi = DeBlasi).
+
+## Ottobre–dicembre 2023 (foglio v2 riletto dall'utente)
+- Inserite 72 note (ott 19, nov 23, dic 30). Parser: `parse_v2.py 2023 <mese>`; ottobre integrato con `merge_oct_docushare.py` (note di lavoro 24–31/10 dal Docushare, 09:00–18:00, mood adattati al contesto 0,55–0,68).
+- I blocchi iniziali senza `//` proseguono la nota del giorno prima (fine anche dopo mezzanotte), come settembre (`APPEND_ALL` per 2023 mesi 9–12).
+- 22–25/11: gli spazi sono spazi nel contenuto, non nuove note: tutto resta legato alla nota con `//`.
+- 24/11 «TROPPI PENSIERI» finisce alle 00:29 per non sovrapporsi al 25/11; 5/10 finisce 00:20 (blocco «00.20» del 6/10).
+- 13/11: nota «PROBLEMI» mood 46, Giulia Palumbo, testo «Problemi di cui non ricordo».
+- Note di lavoro senza orari: 09:00–18:00; altre senza orari: 12:00–13:00. «UTC» (4–7/12) → «LAVORO - UTC», nessun tag Amon.
+- Persone create: Niccolò Petti, Renato Parascandolo, Roberta Intini. «Luca Caleandro» = Luca Caliandro (già in anagrafica).
+- «CAPODANNO DA NOEMI» (31/12/2023) trattenuta: attende il 2024 (ci va unito il blocco notturno del 1/1).
+
+## 2024 (foglio «2024 - Per lapp», `ANNALES_SHEET="2024 - Per lapp" python parse_v2.py 2024 <mese>`; poi `fix_2024.py`)
+- Inserite 200 note (gen–nov; dicembre vuoto), più «CAPODANNO DA NOEMI» del 31/12/2023 (unita al blocco notturno dell'1/1, fine 05:30).
+- Blocchi iniziali senza `//` = continuazione della nota del giorno prima (tutto il 2024). Bare time a inizio giornata = fine dell'ultima nota del giorno prima (8/1 → 06:00, 14/1 → 01:30).
+- `@Artista - Titolo` nell'header = canzone: scritta come «Canzone: …» in testa al testo + tag «Canzone»; l'utente poi collega la canzone a mano (campo songs vuoto).
+- Tag nuovi: Canzone, Shadow. `--project slime` = Project Slime. `--elena laguzzi` = persona Elena Laguzzi. «valerio» (2/1/2024) = Valerio Sabato. «Michela Longati» è una persona a sé.
+- 29/3: due note («SCRIVO 1 ORA IN UFFICIO» con tutti i blocchi, «RIFLESSIONI»). 29/5 «SERATA CON MARIA ALLA STAFFA» 20:30–04:30.
+- Lezioni di animazione (Docushare): «LAVORO - LEZIONE ANIMAZIONE» mood 77, nessun tag, 3/5 e 7/6 14:30–16:30, 10/5 12:00–14:00 (durate scelte da me, il Docushare non le dà). Nessun tag Haunted Space.
+- Persone create: Alberto Donateo, Andrea Rodio, Luca Elena, Maria Roselli, Michela Longati.
+
+## Maggio–agosto 2025 (foglio «2025 - Per lapp»; `parse_v2.py 2025 <mese>` poi `fix_2025.py`)
+- Inserite 183 note. Blocchi iniziali senza `//` = continuazione della nota del giorno prima (5–8/2025).
+- «MECHJAMVI» (24–31/7, 1–7/8): titolo dalla colonna G, 18:00–23:00, tag «Game Jam», senza testo. «GUIDA CON SIMONA 2/3» 15:00–16:00. «OUTER WILDS» 3 ore se non segnato e senza sovrapposizioni. Lavoro con inizio prima delle 09:00 → 09:00.
+- Spezzate dall'utente: 4/6 («NON DORMO, VEDO MACCHINE» + «GESTIONE ABBONAMENTI E SPESE»), 8/6 («VADO DA GIAN» + «DA GIANLUCA A BERGAMO»), 8/8 (pedalò 18:40–00:30, gelateria e lavanderia chiusa 00:30–03:00, lavanderia 09:00–10:15 del 9/8).
+- Persone: Carla Dignazio = Carla D'Ignazio, Pirozzi = Valerio Pirozzi, Lidia Lazzaro = Lidia, «christian» = Christian Longo (2025), Alessia Jack nuova persona, Eleonora Ibba (una sola grafia). Create: Alessia Jack, Anna Lombardo, Eleonora Ibba, Ester Francani, Gabriele Sana, Liv, Mattia Maestri.
+
+## Persone (risposte del 19/12/2026)
+- «zia Anna» = **Anna Parascandolo** (in anagrafica esiste anche il vecchio nome «Zia Anna»).
+- «Martino, amico di mamma» = **Martino Carrieri**.
+- «Alessandra Longo»: al matrimonio di Carla (10/9/2025) e da papà il 25/12/2025; «Alessandra» da sola è ambigua.
+- **Alessandro Perelli**: nella VimJam (i mech) del 10-20/9/2021.
+- «Chiara Caleandro» = Chiara Caliandro.
+- Nov-Dic 2025 sostituiti con la versione riletta dall'utente; backup in `Desktop/Note/backup_note_2025-11_12.json`.
+
+## Genitori e set-ott 2025 (risposte del 19/12/2026)
+- In anagrafica le persone si chiamano **Mamma** (era Stefania Parascandolo) e **Papà** (era Leonardo D'Ignazio): usare solo questi nomi. Il testo delle note resta com'è.
+- `--gioco` e `--videogioco` sono due tag diversi.
+- «Corvagllia» = Martina Rita Corvaglia; «Michel Panarelli» = Michele Panarelli; «Nico Ferri» = Niccolò Ferri.
+- Set-Ott 2025 sostituiti con la versione marcata a mano; backup in `Desktop/Note/backup_note_2025-09_10.json`.

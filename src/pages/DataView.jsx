@@ -28,13 +28,9 @@ function WeekBars({ groups }) {
   return (
     <span className="wd-month-bars-wrap">
       <span className="wd-month-bars">
-        {groups.map((g, i) =>
-          g.mood == null ? (
-            <i key={i} style={{ height: '10%', backgroundColor: 'var(--color-line)' }} />
-          ) : (
-            <i key={i} style={{ height: `${Math.max(10, g.mood * 100)}%`, backgroundColor: moodColor(g.mood) }} />
-          ),
-        )}
+        {groups.map((g, i) => (
+          <i key={i} style={{ backgroundColor: g.mood == null ? 'var(--color-line)' : moodColor(g.mood) }} />
+        ))}
       </span>
       <span className="wd-month-bars-ticks">
         {groups.map((g, i) => {
