@@ -143,7 +143,12 @@ export default function WebDay() {
             l'orologio si centra sempre sull'intera riga (a centro schermo),
             non dov'è capitato dopo il pulsante indietro. La 3° colonna
             vuota è solo per bilanciare le due 1fr. */}
-        <header className="relative z-[1] grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-4">
+        {/* con un menu aperto l'intestazione sale sopra il foglio sotto (z-index), altrimenti il menu viene tagliato */}
+        <header
+          className={
+            'relative grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 ' + (openMenu ? 'z-[60]' : 'z-[1]')
+          }
+        >
           <h1 className="wd-page-title justify-self-start whitespace-nowrap">
             Giorno
             <span className="hl" aria-hidden="true" />

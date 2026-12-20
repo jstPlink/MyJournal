@@ -4216,7 +4216,7 @@ li:last-child > .wd-month-row {
 /* Altezza -30% rispetto all'originale (era 32px): stesse barrette, più
    compatte in verticale. */
 .wd-month-bars {
-  height: 22px;
+  height: 15px;
   display: flex;
   align-items: stretch;
   gap: 1.5px;
@@ -4297,7 +4297,7 @@ li:last-child > .wd-month-row {
     text-transform: capitalize;
   }
   .wd-month-bars {
-    height: 18px;
+    height: 12.6px;
   }
   .wd-month-bars-ticks {
     height: 11px;
@@ -11730,7 +11730,7 @@ li:last-child > .tk-row {
     grid-row: 1 / -1;
     align-self: center;
     transform: none;
-    zoom: 0.62;
+    zoom: var(--pz, 0.62);
   }
 }
 
@@ -11885,6 +11885,19 @@ li:last-child > .tk-row {
 }
 .dr-wrap .mp-mini svg { flex: none; opacity: 0.9; }
 .dr-wrap .mp-mini-text { font-variant-numeric: tabular-nums; }
+.dr-wrap .mp-mini-text--label { max-width: 170px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 480px) { .dr-wrap .mp-mini-text--label { max-width: 96px; } }
+/* persone: i nomi a capo su (al massimo) due righe */
+.dr-wrap .mp-mini-text--wrap {
+  max-width: 190px;
+  line-height: 1.25;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+@media (max-width: 480px) { .dr-wrap .mp-mini-text--wrap { max-width: 110px; } }
 @media (min-width: 481px) {
   .dr-wrap .mp-page.dr-compact .mp-side,
   .dr-wrap .mp-page.dr-compact .mp-polas { display: none; }
@@ -11906,7 +11919,7 @@ li:last-child > .tk-row {
     grid-row: 1 / -1;
     align-self: center;
     z-index: 3;
-    width: 58px;
+    width: var(--cpw, 58px);
     padding: 5px 5px 13px;
     background: #f7f1e3;
     box-shadow: 0 5px 10px rgba(20, 12, 4, 0.3);
@@ -11926,8 +11939,34 @@ li:last-child > .tk-row {
 /* solo mood e titolo (web e telefono); persone e tag restano come contatori sulla stessa riga */
 .dr-wrap .mp-page.dr-bare .dr-desc,
 .dr-wrap .mp-page.dr-bare .mp-side,
-.dr-wrap .mp-page.dr-bare .mp-polas,
-.dr-wrap .mp-page.dr-bare .mp-pola-mobile { display: none; }
+.dr-wrap .mp-page.dr-bare .mp-polas { display: none; }
+/* TEST: nelle righe minime la foto c'è comunque e straborda dal foglietto (a destra,
+   centrata in verticale); la riga con la foto sale sopra le vicine */
+.dr-wrap:has(.mp-page.dr-bare.has-photo) { z-index: 7; }
+.dr-wrap .mp-page.dr-bare.has-photo { padding-right: 116px; }
+.dr-wrap .mp-page.dr-bare .dr-right { position: static; }
+.dr-wrap .mp-page.dr-bare .mp-pola-mobile {
+  display: block;
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  margin: 0;
+  width: 72px;
+  padding: 5px 5px 14px;
+  background: #f7f1e3;
+  box-shadow: 0 5px 10px rgba(20, 12, 4, 0.3);
+  transform: translateY(-50%) rotate(var(--pr, 3deg));
+  z-index: 8;
+}
+.dr-wrap .mp-page.dr-bare .mp-pola-mobile .mp-ph {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.25);
+}
+.dr-wrap .mp-page.dr-bare .mp-pola-dots { display: none; }
 .dr-wrap .mp-page.dr-bare { padding-top: 6px; padding-bottom: 6px; }
 .dr-wrap .mp-page.dr-bare .dr-head { grid-column: 1; grid-row: 1; }
 .dr-wrap .mp-page.dr-bare .mp-side-mobile {
@@ -12775,13 +12814,11 @@ li:last-child > .tk-row {
 
 /* vista giorno: la canzone della nota (disco con la copertina + titolo e artista) sotto la descrizione */
 .dr-song {
-  grid-column: 1;
-  grid-row: 3;
-  align-self: end;
   display: flex;
   align-items: center;
   gap: 7px;
   min-width: 0;
+  max-width: 150px;
   margin: 2px 0 0;
   position: relative;
   z-index: 1;
@@ -12810,6 +12847,9 @@ li:last-child > .tk-row {
 .dr-song-t { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .dr-song-n { flex: none; font-size: 0.72rem; opacity: 0.7; }
 .dr-wrap .mp-page.dr-bare .dr-song { display: none; }
+/* nella colonna di destra (versione compatta e telefono): targhetta con disco + titolo */
+.dr-song.dr-song--mini { max-width: 120px; margin: 0; }
+.dr-wrap .mp-side .dr-song { align-self: flex-start; }
 
 /* vista giorno: le bozze (note abbandonate, salvate nel database) come post-it provvisori */
 .day-drafts { flex: none; display: flex; flex-wrap: wrap; gap: 8px 10px; padding: 2px 8px 8px; position: relative; z-index: 4; }

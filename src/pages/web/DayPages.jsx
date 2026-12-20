@@ -15,17 +15,37 @@ import { hash, tilt, moodKind, personTapeColor, useCarouselIndex } from '../../l
 // non ci sta sul telefono. Diventa una colonna di semplici contatori (icona +
 // numero) fra testo e foto, e la foto UNA sola "diapositiva" a carosello se la
 // nota ne ha più di una. ----
-function RowMini({ kind, icon, count }) {
+function songLabel(song) {
+  return [song.title, song.artist].filter(Boolean).join(' — ') || 'Canzone'
+}
+
+// Canzone della nota: disco con la copertina + titolo e artista (+N se ce n'è più d'una)
+function SongBadge({ song, count, className }) {
+  return (
+    <span className={`dr-song ${className || ''}`} title={songLabel(song)} aria-hidden="true">
+      <span
+        className="dr-disc"
+        style={song.thumbnailUrl ? { '--cover': `url(${song.thumbnailUrl})` } : undefined}
+      />
+      <span className="dr-song-t">{songLabel(song)}</span>
+      {count > 1 && <span className="dr-song-n">+{count - 1}</span>}
+    </span>
+  )
+}
+
+function RowMini({ kind, icon, count, song, label, wrap }) {
+  if (kind === 'song' && song) return <SongBadge song={song} count={count} className="dr-song--mini" />
   if (!count) return null
   return (
     <span className={`mp-mini mp-mini--${kind}`} aria-hidden="true">
       <Icon name={icon} size={14} strokeWidth={2.6} />
-      <span className="mp-mini-text">{count}</span>
+      <span className={'mp-mini-text' + (label ? (wrap ? ' mp-mini-text--wrap' : ' mp-mini-text--label') : '')}>{label || count}</span>
     </span>
   )
 }
 
 const MINI_H = 30 // altezza di una targhetta compatta (con lo spazio fra una e l'altra)
+const MINI_WRAP_H = 50 // targhetta delle persone con i nomi su due righe
 const POLA_COL_H = 106 // altezza della diapositiva con la foto nella colonna di destra
 
 // Cosa entra nella colonna di destra (targhette compatte + foto) in `h` pixel:
@@ -33,14 +53,30 @@ const POLA_COL_H = 106 // altezza della diapositiva con la foto nella colonna di
 // poi solo la riassuntiva, poi solo la foto; altrimenti niente.
 function sideLayout(it, h) {
   const minis = [
-    { kind: 'people', icon: 'user', count: it.people.length },
-    { kind: 'tag', icon: 'tag', count: it.tags.length },
+    {
+      kind: 'people',
+      icon: 'user',
+      count: it.people.length,
+      // fino a 8 persone: i nomi (solo il primo) su due righe invece del numero
+      label: it.people.length <= 8 ? it.people.map((p) => String(p.name || '').trim().split(/\s+/)[0]).join(', ') : undefined,
+      wrap: true,
+    },
+    {
+      kind: 'tag',
+      icon: 'tag',
+      count: it.tags.length,
+      // con pochi tag si scrive il nome per esteso invece del solo numero
+      label: it.tags.length <= 2 ? it.tags.map((t) => `#${t.name}`).join(' ') : undefined,
+    },
   ].filter((m) => m.count > 0)
+  const songMini = it.song ? [{ kind: 'song', icon: 'music', count: it.songCount || 1, song: it.song }] : []
+  minis.push(...songMini)
   const photo = it.imgsCarousel.length > 0
   const total = it.people.length + it.tags.length
-  const more = total > 0 ? [{ kind: 'more', icon: 'list', count: total }] : []
+  const more = [...(total > 0 ? [{ kind: 'more', icon: 'list', count: total }] : []), ...songMini]
   const room = h - 16
-  const need = (list, withPhoto) => list.length * MINI_H + (withPhoto ? POLA_COL_H : 0)
+  const need = (list, withPhoto) =>
+    list.reduce((s, m) => s + (m.wrap && m.label ? MINI_WRAP_H : MINI_H), 0) + (withPhoto ? POLA_COL_H : 0)
   const tries = [
     [minis, photo],
     [more, photo],
@@ -89,7 +125,7 @@ const SONG_H = 30 // altezza della riga con la canzone sotto la descrizione
 // Altezza che serve alla versione completa (targhette in colonna, polaroid).
 function fullNeed(it) {
   const tapes = it.people.length + it.tags.length
-  return Math.max(tapes ? tapes * TAPE_H + 14 : 0, it.imgs.length ? POLA_H : 0, it.song ? HEAD_H + SONG_H + 8 : 0)
+  return Math.max(tapes ? tapes * TAPE_H + 14 : 0, it.imgs.length ? POLA_H : 0, it.song ? SONG_H + 8 : 0)
 }
 
 function startMinutesOf(value) {
@@ -378,7 +414,22 @@ export default function DayPages({
               const bare = r.h < bareH + 22
               const compact = !bare && r.h < fullNeed(it)
               const tapes = { tags: it.tags, people: it.people }
-              const side = bare ? { minis: [], photo: false } : sideLayout(it, r.h)
+              // riga minima: solo contatori (persone, tag, foto, canzone) accanto al titolo
+              const side = bare
+                ? {
+                    minis: [
+                      { kind: 'people', icon: 'user', count: it.people.length },
+                      {
+                        kind: 'tag',
+                        icon: 'tag',
+                        count: it.tags.length,
+                        label: it.tags.length <= 2 ? it.tags.map((t) => `#${t.name}`).join(' ') : undefined,
+                      },
+                      { kind: 'song', icon: 'music', count: it.songCount || (it.song ? 1 : 0) },
+                    ].filter((m) => m.count > 0),
+                    photo: it.imgsCarousel.length > 0,
+                  }
+                : sideLayout(it, r.h)
               const open = () => {
                 haptic(4, 'page')
                 onNavigate(`/note/${it.id}`)
@@ -399,7 +450,7 @@ export default function DayPages({
                       (kind ? ` mood-${kind}` : '') +
                       (flawFor(it.id) ? ` ${flawFor(it.id)}` : '')
                     }
-                    style={{ '--r': `${tilt(it.id, 1).toFixed(2)}deg`, '--mp-cw': '56%', ...bg }}
+                    style={{ '--r': `${tilt(it.id, 1).toFixed(2)}deg`, '--mp-cw': '56%', '--pz': (Math.max(0.62, Math.min(it.imgs.length > 1 ? 0.85 : 1, (r.h - 24) / 165))).toFixed(2), '--cpw': `${Math.round(Math.max(58, Math.min(170, r.h - 36 - side.minis.reduce((s, m) => s + (m.wrap && m.label ? MINI_WRAP_H : MINI_H), 0))))}px`, ...bg }}
                     aria-label={it.title}
                   >
                     <span className="mp-notes-row">
@@ -411,18 +462,6 @@ export default function DayPages({
                           <span className="dg-tcard dr-title" style={titleFontVars(it.id)}>{it.title}</span>
                         </span>
                         {it.body && <span className="dr-desc">{it.body}</span>}
-                        {it.song && (
-                          <span className="dr-song" title={[it.song.title, it.song.artist].filter(Boolean).join(' — ')}>
-                            <span
-                              className="dr-disc"
-                              style={it.song.thumbnailUrl ? { '--cover': `url(${it.song.thumbnailUrl})` } : undefined}
-                            />
-                            <span className="dr-song-t">
-                              {[it.song.title, it.song.artist].filter(Boolean).join(' — ') || 'Canzone'}
-                            </span>
-                            {it.songCount > 1 && <span className="dr-song-n">+{it.songCount - 1}</span>}
-                          </span>
-                        )}
                       </span>
 
                       {(side.minis.length > 0 || side.photo) && (
@@ -430,7 +469,7 @@ export default function DayPages({
                           {side.minis.length > 0 && (
                             <span className="mp-side-mobile">
                               {side.minis.map((m) => (
-                                <RowMini key={m.kind} kind={m.kind} icon={m.icon} count={m.count} />
+                                <RowMini key={m.kind} kind={m.kind} icon={m.icon} count={m.count} song={m.song} label={m.label} wrap={m.wrap} />
                               ))}
                             </span>
                           )}
@@ -444,7 +483,7 @@ export default function DayPages({
                       )}
                     </span>
 
-                    {hasPeople && (
+                    {(hasPeople || it.song) && (
                       <span className="mp-side" aria-hidden="true">
                         <span className="mp-tapes">
                           {tapes.tags.map((tag) => (
@@ -468,6 +507,7 @@ export default function DayPages({
                             </span>
                           ))}
                         </span>
+                        {it.song && <SongBadge song={it.song} count={it.songCount} />}
                       </span>
                     )}
 
